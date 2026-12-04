@@ -1,0 +1,15 @@
+#pragma once
+
+struct Player
+{
+	Color4f color{ 1.f, 0.4f, 0.7f, 1.f };
+	float maxHealth{ 100.f };
+	float health{ maxHealth };
+	float speed{ 120.f };
+	float gunDamage{ 8.f };
+	float hitboxRadius{ 20.f };
+	Rectf spriteSize{};
+	Point2f position{ };
+	Vector2d movementVector{};
+	Vector2d lookDirection{};
+};
