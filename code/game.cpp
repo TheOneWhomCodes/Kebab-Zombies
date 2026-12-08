@@ -473,6 +473,19 @@ void ProcessCooldowns(float elapsedSec)
 	{
 		ProcessBulletsLifetime(elapsedSec);
 	}
+	if (!g_IsAllowedToShoot)
+	{
+		const float updatedTimer{ g_ShootTimer + elapsedSec };
+		if (g_ShootTimer - updatedTimer < 0.0001f)
+		{
+			g_ShootTimer = 0.f;
+			g_IsAllowedToShoot = true;
+		}
+		else
+		{
+			g_ShootTimer = updatedTimer;
+		}
+	}
 }
 void SpawnEnemies()
 {
@@ -631,6 +644,12 @@ void UpdatePlayerDirection()
 
 void AddBulletEntry()
 {
+	if (!g_IsAllowedToShoot)
+	{
+		return;
+	}
+
+	g_IsAllowedToShoot = false;
 	const float bulletSpeed{ 170.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
 	if (g_BulletsOnScreen >= g_MaxBulletsOnScreen)
 	{
