@@ -83,6 +83,9 @@ void ProcessBulletsLifetime(float elapsedSec);
 void CheckBulletCollisions();
 bool CheckBulletToEnemy(int enemyIndex, int bulletIndex);
 
+//------------------------------------------ GAMEPLAY FUNCTIONS
+void AwardPlayerPoints(int points);
+
 
 
 // DRAW FUNCTIONS
@@ -110,5 +113,6 @@ void WallCollision();
 void KillSomeone();
 void DrawPlayerDirection();
 void StatePlayerHealth();
+void StatePlayerPoints();
 
 #pragma endregion

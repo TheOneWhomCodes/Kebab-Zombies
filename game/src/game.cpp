@@ -11,7 +11,6 @@ void Start()
 {
 	InitializeGame();
 	LoadWave();
-	
 }
 
 // Draw your game objects here.
@@ -71,8 +70,9 @@ void OnKeyDownEvent(SDL_Keycode key)
 	}
 	else if (key == SDLK_t)
 	{
-		StatePlayerHealth();
+		StatePlayerPoints();
 	}
+
 
 }
 
@@ -349,6 +349,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_ZombieData.maxHealth;
 		data.maxHealth = g_ZombieData.maxHealth;
 		data.speed = g_ZombieData.speed;
+		data.worthPoints = g_ZombieData.worthPoints;
 		break;
 
 	case EnemyTypes::speedyZombie:
@@ -359,6 +360,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_SpeedyZombieData.maxHealth;
 		data.maxHealth = g_SpeedyZombieData.maxHealth;
 		data.speed = g_SpeedyZombieData.speed;
+		data.worthPoints = g_SpeedyZombieData.worthPoints;
 		break;
 	case EnemyTypes::heavyZombie:
 		data.enemyName = g_HeavyZombieData.name;
@@ -368,6 +370,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_HeavyZombieData.maxHealth;
 		data.maxHealth = g_HeavyZombieData.maxHealth;
 		data.speed = g_HeavyZombieData.speed;
+		data.worthPoints = g_HeavyZombieData.worthPoints;
 		break;
 
 	default:
@@ -518,6 +521,13 @@ void SpawnEnemies()
 void DamageEnemy(int enemyIndex, float damage)
 {
 	//include defense
+	float newHealth{ g_pCurrentLoadedEnemies[enemyIndex].health - damage };
+	if (newHealth <= 0)
+	{
+		newHealth = 0.f;
+		const int pointsToAward{g_pCurrentLoadedEnemies[enemyIndex].worthPoints};
+		AwardPlayerPoints(pointsToAward);
+	}
 	g_pCurrentLoadedEnemies[enemyIndex].health -= damage;
 	IndicateDamagedEnemy(enemyIndex);
 
@@ -790,6 +800,13 @@ bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
 } 
 
 
+//------------------------------------------ GAMEPLAY FUNCTIONS
+void AwardPlayerPoints(int points)
+{
+	g_Player.points += points;
+}
+
+
 //------------------------------------------ DRAW
 void DrawEnemies()
 {
@@ -923,11 +940,6 @@ void DrawPlayerHealth()
 		height,
 		outlineFatness
 	);
-
-
-	
-
-	
 
 }
 
@@ -1166,6 +1178,10 @@ void DrawPlayerDirection()
 void StatePlayerHealth()
 {
 	std::cout << "Player health rn is: " << g_Player.health << "\n";
+};
+void StatePlayerPoints()
+{
+	std::cout << "Player points rn is: " << g_Player.points << "\n";
 };
 
 #pragma endregion

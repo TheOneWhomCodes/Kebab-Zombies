@@ -3,6 +3,7 @@
 struct Player
 {
 	Color4f color{ 1.f, 0.4f, 0.7f, 1.f };
+	int points{};
 	float maxHealth{ 100.f };
 	float health{ maxHealth };
 	float speed{ 120.f };
@@ -15,6 +16,8 @@ struct Player
 	float bulletSize{ 12.f };
 	float firerate{ 0.15f };
 };
+
+
 
 struct Bullet
 {
