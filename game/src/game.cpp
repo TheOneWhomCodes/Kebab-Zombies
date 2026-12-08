@@ -283,6 +283,7 @@ void IsWaveCleared()
 	else
 	{
 		std::cout << "U won wooo \n";
+		g_GameWon = true;
 	}
 }
 void LoadWave()
@@ -476,7 +477,7 @@ void ProcessCooldowns(float elapsedSec)
 	if (!g_IsAllowedToShoot)
 	{
 		const float updatedTimer{ g_ShootTimer + elapsedSec };
-		if (g_ShootTimer - updatedTimer < 0.0001f)
+		if (g_Player.firerate - updatedTimer < 0.0001f)
 		{
 			g_ShootTimer = 0.f;
 			g_IsAllowedToShoot = true;
