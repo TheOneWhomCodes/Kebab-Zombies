@@ -97,13 +97,12 @@ void CleanupEnemyData();
 void DeleteMapTextures();
 
 // COLLISION
-bool IsEnemyInChunk(int enemyIndex, int chunk);
-bool IsPlayerInChunk(int chunk);
+bool IsObjectInChunk(const Point2f& pos, float radius, int chunk);
 void CheckCollisions();
 void CheckEnemyToEnemy(int checkCounter);
 void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2);
 void EjectEnemyCollision(Player& player, Enemy& enemy);
-void WallCollision();
+void WallCollisions();
 void SolveWallCollisions(Point2f& pos, float radius);
 
 

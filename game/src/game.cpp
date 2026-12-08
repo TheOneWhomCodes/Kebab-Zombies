@@ -417,6 +417,7 @@ void UpdateEnemyPositions(float elapsedSec)
 	for (int i{}; i < collisionSolves; ++i)
 	{
 		CheckCollisions();
+		WallCollisions();
 	}
 
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
@@ -940,7 +941,7 @@ void DeleteMapTextures()
 
 
 //------------------------------------------ COLLISION
-void WallCollision()
+void WallCollisions()
 {
 	
 	//Check every enemy if they're in a wall and solve
@@ -982,7 +983,7 @@ void SolveWallCollisions(Point2f& pos, float radius)
 		pos.y = bottomBorder - radius;
 	}
 }
-bool IsEnemyInChunk(int enemyIndex, int chunk)
+bool IsObjectInChunk(const Point2f& pos, float radius, int chunk)
 {
 	const int chunkRow{ chunk % g_CollisionCols };
 	const int chunkCol{ chunk / g_CollisionRows };
@@ -996,51 +997,16 @@ bool IsEnemyInChunk(int enemyIndex, int chunk)
 		chunkRow * chunkHeight
 	};
 
-	const Enemy enemy{ g_pCurrentLoadedEnemies[enemyIndex] };
 
-	float enemyLeft{ enemy.position.x - enemy.hitboxRadius };
-	float enemyRight{ enemy.position.x + enemy.hitboxRadius };
-	float enemyTop{ enemy.position.y - enemy.hitboxRadius };
-	float enemyBottom{ enemy.position.y + enemy.hitboxRadius };
+	// Is object to left or to the right of chunk?
+	const bool isInChunkX{ 
+		pos.x > (currentChunk.x + chunkWidth) || pos.x + radius < currentChunk.x };
 
-	// Is enemy to left or to the right of chunk?
-	const bool isInChunkX{ enemyLeft > (currentChunk.x + chunkWidth) || enemyRight < currentChunk.x };
+	// is object above or below chunk?
+	const bool isInChunkY{ 
+		pos.y > (currentChunk.y + chunkHeight) || pos.y + radius < currentChunk.y };
 
-	// is enemy above or below chunk?
-	const bool isInChunkY{ enemyTop > (currentChunk.y + chunkHeight) || enemyBottom < currentChunk.y };
-
-	// not to the left or right and not above or below? return true (is in chunk)
-	return (!isInChunkX && !isInChunkY);
-
-}
-bool IsPlayerInChunk(int chunk)
-{
-	const int chunkRow{ chunk % g_CollisionCols };
-	const int chunkCol{ chunk / g_CollisionRows };
-
-	const float chunkWidth{ g_WindowWidth / g_CollisionCols };
-	const float chunkHeight{ g_WindowHeight / g_CollisionRows };
-
-	const Point2f currentChunk
-	{
-		chunkCol * chunkWidth,
-		chunkRow * chunkHeight
-	};
-
-	const Player player{ g_Player };
-
-	float playerLeft{ player.position.x - player.hitboxRadius };
-	float playerRight{ player.position.x + player.hitboxRadius };
-	float playerTop{ player.position.y - player.hitboxRadius };
-	float playerBottom{ player.position.y + player.hitboxRadius };
-
-	// Is player to left or to the right of chunk?
-	const bool isInChunkX{ playerLeft > (currentChunk.x + chunkWidth) || playerRight < currentChunk.x };
-
-	// is player above or below chunk?
-	const bool isInChunkY{ playerTop > (currentChunk.y + chunkHeight) || playerBottom < currentChunk.y };
-
-	// not to the left or right and not above or below? return true (is in chunk)
+	// not to the left or right? and not above or below? return true (object is in chunk)
 	return (!isInChunkX && !isInChunkY);
 
 }
@@ -1054,12 +1020,13 @@ void CheckCollisions()
 		// which enemy is in current chunk -> put enemy index in g_enemiesToCheck and add to counter(max)
 		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
 		{
-			// check if enemy is spawned and alive
-			if (g_pCurrentLoadedEnemies[enemyIndex].health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
-			{
+			const Enemy enemy{ g_pCurrentLoadedEnemies[enemyIndex] };
 
+			// check if enemy is spawned and alive
+			if (enemy.health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
+			{
 				// check if enemy is in chunk
-				if (IsEnemyInChunk(enemyIndex, chunk))
+				if (IsObjectInChunk(enemy.position, enemy.hitboxRadius, chunk))
 				{
 					g_EnemiesToCheck[checkCounter] = enemyIndex;
 					++checkCounter;
@@ -1071,14 +1038,14 @@ void CheckCollisions()
 		CheckEnemyToEnemy(checkCounter);
 
 		// if player is in this chunk, solve player-enemy collisions
-		if (IsPlayerInChunk(chunk) && !g_GodMode)
+		if (IsObjectInChunk(g_Player.position, g_Player.hitboxRadius, chunk) && !g_GodMode)
 		{
 			for (int checkIdx{}; checkIdx < checkCounter; ++checkIdx)
 			{
 				const int enemyIdx{ g_EnemiesToCheck[checkIdx] };
 				Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
 
-				Player player{ g_Player };
+				Player& player{ g_Player };
 				
 				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
 				{
@@ -1089,7 +1056,6 @@ void CheckCollisions()
 		}
 	}
 	
-	WallCollision();
 
 }
 void CheckEnemyToEnemy(int checkCounter)
