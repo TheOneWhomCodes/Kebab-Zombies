@@ -971,11 +971,11 @@ bool IsObjectInChunk(const Point2f& pos, float radius, int chunk)
 
 	// Is object to left or to the right of chunk?
 	const bool isInChunkX{ 
-		pos.x > (currentChunk.x + chunkWidth) || pos.x + radius < currentChunk.x };
+		pos.x - radius > (currentChunk.x + chunkWidth) || pos.x + radius < currentChunk.x };
 
 	// is object above or below chunk?
 	const bool isInChunkY{ 
-		pos.y > (currentChunk.y + chunkHeight) || pos.y + radius < currentChunk.y };
+		pos.y - radius > (currentChunk.y + chunkHeight) || pos.y + radius < currentChunk.y };
 
 	// not to the left or right? and not above or below? return true (object is in chunk)
 	return (!isInChunkX && !isInChunkY);
