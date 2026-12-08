@@ -4,6 +4,7 @@
 //------------- CONFIG DATA
 Player g_Player{};
 float g_InvincibilityCooldown{ 0.5f };
+bool g_GodMode{};
 
 float g_BulletLifetime{ 5.f };
 const int g_MaxBulletsOnScreen{ 100 };

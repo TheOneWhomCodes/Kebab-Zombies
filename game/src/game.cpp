@@ -72,6 +72,11 @@ void OnKeyDownEvent(SDL_Keycode key)
 	{
 		StatePlayerHealth();
 	}
+	if (key == SDLK_g)
+	{
+		//Godmode toggle
+		g_GodMode = !g_GodMode;
+	}
 
 }
 
@@ -947,7 +952,10 @@ void WallCollision()
 	}
 
 	//Check if player is in a wall and solve
-	SolveWallCollisions(g_Player.position, g_Player.hitboxRadius);
+	if (!g_GodMode)
+	{
+		SolveWallCollisions(g_Player.position, g_Player.hitboxRadius);
+	}
 }
 void SolveWallCollisions(Point2f& pos, float radius)
 {
@@ -1063,7 +1071,7 @@ void CheckCollisions()
 		CheckEnemyToEnemy(checkCounter);
 
 		// if player is in this chunk, solve player-enemy collisions
-		if (IsPlayerInChunk(chunk))
+		if (IsPlayerInChunk(chunk) && !g_GodMode)
 		{
 			for (int checkIdx{}; checkIdx < checkCounter; ++checkIdx)
 			{
