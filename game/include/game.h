@@ -85,6 +85,9 @@ bool CheckBulletToEnemy(int enemyIndex, int bulletIndex);
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
 void AwardPlayerPoints(int points);
+void UpgradePlayerDamage();
+void UpgradePlayerSpeed();
+void UpgradePlayerBulletSize();
 
 
 
@@ -114,5 +117,6 @@ void KillSomeone();
 void DrawPlayerDirection();
 void StatePlayerHealth();
 void StatePlayerPoints();
+void StatePlayerStats();
 
 #pragma endregion

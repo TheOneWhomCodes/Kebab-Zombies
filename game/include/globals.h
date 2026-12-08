@@ -8,6 +8,17 @@ float g_InvincibilityCooldown{ 0.5f };
 float g_BulletLifetime{ 5.f };
 const int g_MaxBulletsOnScreen{ 100 };
 
+UpgradePrices g_BasePrices{}; //These are used as the reference base prices
+UpgradePrices g_CurrentPrices{}; // The actual required price
+
+UpgradeLevels g_Levels{};
+UpgradeLevels g_MaxLevels{ //Damage, BulletSize, Speed
+	10,
+	6,
+	10
+};
+
+
 Zombie g_ZombieData{};
 SpeedyZombie g_SpeedyZombieData{};
 HeavyZombie g_HeavyZombieData{};

@@ -71,9 +71,20 @@ void OnKeyDownEvent(SDL_Keycode key)
 	else if (key == SDLK_t)
 	{
 		StatePlayerPoints();
+		StatePlayerStats();
 	}
-
-
+	else if (key == SDLK_UP)
+	{
+		UpgradePlayerDamage();
+	}
+	else if (key == SDLK_RIGHT)
+	{
+		UpgradePlayerBulletSize();
+	}
+	else if (key == SDLK_LEFT)
+	{
+		UpgradePlayerSpeed();
+	}
 }
 
 // Called once when a key is released.
@@ -805,7 +816,62 @@ void AwardPlayerPoints(int points)
 {
 	g_Player.points += points;
 }
+void UpgradePlayerDamage()
+{
+	if ((g_Player.points < g_CurrentPrices.damage) || (g_Levels.damage >= g_MaxLevels.damage))
+	{
+		return;
+	}
+	
+	const float damageIncrease{ 5.f };
 
+	g_Player.points -= g_CurrentPrices.damage;
+	g_Player.bulletDamage += damageIncrease;
+	++g_Levels.damage;
+
+	const int newPrice{
+		g_BasePrices.damage + g_BasePrices.damage * (g_Levels.damage * g_Levels.damage / 10)
+	};
+
+	g_CurrentPrices.damage = newPrice;
+	
+}
+void UpgradePlayerSpeed()
+{
+	if (g_Player.points < g_CurrentPrices.speed || g_Levels.speed >= g_MaxLevels.speed)
+	{
+		return;
+	}
+	const float speedIncrease{ 15.f };
+
+	g_Player.points -= g_CurrentPrices.speed;
+	g_Player.speed += speedIncrease;
+	++g_Levels.speed;
+
+	const int newPrice{
+		g_BasePrices.speed + g_BasePrices.speed * (g_Levels.speed * g_Levels.speed / 10)
+	};
+
+	g_CurrentPrices.speed = newPrice;
+}
+void UpgradePlayerBulletSize()
+{
+	if (g_Player.points < g_CurrentPrices.bulletSize || g_Levels.bulletSize >= g_MaxLevels.bulletSize)
+	{
+		return;
+	}
+	const float bulletSizeIncrease{ 3.f };
+
+	g_Player.points -= g_CurrentPrices.bulletSize;
+	g_Player.bulletSize += bulletSizeIncrease;
+	++g_Levels.bulletSize;
+
+	const int newPrice{
+		g_BasePrices.bulletSize + g_BasePrices.bulletSize * (g_Levels.bulletSize * g_Levels.bulletSize / 10)
+	};
+
+	g_CurrentPrices.bulletSize = newPrice;
+}
 
 //------------------------------------------ DRAW
 void DrawEnemies()
@@ -1183,5 +1249,11 @@ void StatePlayerPoints()
 {
 	std::cout << "Player points rn is: " << g_Player.points << "\n";
 };
+void StatePlayerStats()
+{
+	std::cout << "Damage: " << g_Player.bulletDamage << " lvl:" << g_Levels.damage << "\n";
+	std::cout << "Speed: " << g_Player.speed << " lvl:" << g_Levels.speed << "\n";
+	std::cout << "Bullet Size: " << g_Player.bulletSize << " lvl:" << g_Levels.bulletSize << "\n";
+}
 
 #pragma endregion

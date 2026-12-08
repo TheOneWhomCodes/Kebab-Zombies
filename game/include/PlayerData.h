@@ -13,11 +13,23 @@ struct Player
 	Vector2d movementDirection{};
 	Vector2d lookDirection{};
 	float bulletDamage{ 8.f };
-	float bulletSize{ 12.f };
+	float bulletSize{ 10.f };
 	float firerate{ 0.15f };
 };
 
+struct UpgradePrices //base prices
+{
+	int damage{100};
+	int bulletSize{50};
+	int speed{30};
+};
 
+struct UpgradeLevels
+{
+	int damage{};
+	int bulletSize{};
+	int speed{};
+};
 
 struct Bullet
 {
@@ -27,3 +39,4 @@ struct Bullet
 	Point2f position{};
 	Vector2d movementDirection{};
 };
+
