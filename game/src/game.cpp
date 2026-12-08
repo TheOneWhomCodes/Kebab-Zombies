@@ -412,11 +412,11 @@ void UpdateEnemyPositions(float elapsedSec)
 {
 
 	// iterations = how many times we correct collision per frame
-	const int collisionSolves{ 4 }; // the more the better, but at cost of performance
+	const int collisionSolves{ 1 }; // the more the better, but at cost of performance
 
 	for (int i{}; i < collisionSolves; ++i)
 	{
-		CheckCollisions();
+		Collisions();
 		WallCollisions();
 	}
 
@@ -518,25 +518,21 @@ void SpawnEnemies()
 	g_NextBatchIndex = startBatchIndex + g_BatchAmount;
 	g_isAllowedToSpawn = false;
 }
-void DamageEnemy(int enemyIndex, float damage)
+void DamageEnemy(Enemy& enemy, float damage)
 {
 	//include defense
-	g_pCurrentLoadedEnemies[enemyIndex].health -= damage;
-	IndicateDamagedEnemy(enemyIndex);
-
+	enemy.health -= damage;
+	IndicateDamagedEnemy(enemy);
 }
-void IndicateDamagedEnemy(int enemyIndex)
+void IndicateDamagedEnemy(Enemy& enemy)
 {
-	Color4f currentColor{ g_pCurrentLoadedEnemies[enemyIndex].color };
-	const float healthRatio{ g_pCurrentLoadedEnemies[enemyIndex].health / g_pCurrentLoadedEnemies[enemyIndex].maxHealth };
+	Color4f currentColor{ enemy.color };
+	const float healthRatio{ enemy.health / enemy.maxHealth };
 
-	
 	currentColor.r *= healthRatio;
 	currentColor.g *= healthRatio;
 	currentColor.b *= healthRatio;
-	g_pCurrentLoadedEnemies[enemyIndex].color = currentColor;
-
-
+	enemy.color = currentColor;
 }
 
 
@@ -710,7 +706,6 @@ void UpdateBullets(float elapsedSec)
 		}
 	}
 
-	CheckBulletCollisions();
 }
 void ProcessBulletsLifetime(float elapsedSec)
 {
@@ -729,30 +724,6 @@ void ProcessBulletsLifetime(float elapsedSec)
 	g_IsBulletFired = foundBulletFired;
 }
 
-void CheckBulletCollisions()
-{
-	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
-	{
-		if (g_pCurrentSpawnedEnemies[enemyIndex] && g_pCurrentLoadedEnemies[enemyIndex].health > 0.0001f)
-		{
-			for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
-			{
-				if (g_BulletLifetimes[bulletIndex] > 0.001f)
-				{
-					const bool didCollide{ CheckBulletToEnemy(enemyIndex, bulletIndex) };
-					if (didCollide)
-					{
-						const float damage{ g_Bullets[bulletIndex].damage };
-						DamageEnemy(enemyIndex, damage);
-						g_BulletLifetimes[bulletIndex] = -1.f;
-
-					}
-				}
-			}
-		}
-	}
-	
-}//optimize pls
 bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
 {
 	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
@@ -1010,13 +981,14 @@ bool IsObjectInChunk(const Point2f& pos, float radius, int chunk)
 	return (!isInChunkX && !isInChunkY);
 
 }
-void CheckCollisions()
+void Collisions()
 {
 	// go chunk by chunk and solve collision enemy to enemy
 	for (int chunk{}; chunk < g_CollisionChunks; ++chunk)
 	{
-		int checkCounter{};
-		
+		int enemiesToCheckCounter{};
+		int arrEnemiesToCheck[g_MaxEnemies]{};
+
 		// which enemy is in current chunk -> put enemy index in g_enemiesToCheck and add to counter(max)
 		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
 		{
@@ -1028,37 +1000,38 @@ void CheckCollisions()
 				// check if enemy is in chunk
 				if (IsObjectInChunk(enemy.position, enemy.hitboxRadius, chunk))
 				{
-					g_EnemiesToCheck[checkCounter] = enemyIndex;
-					++checkCounter;
+					arrEnemiesToCheck[enemiesToCheckCounter] = enemyIndex;
+					++enemiesToCheckCounter;
 				}
 			}
 		}
 
-		// check if enemies in g_enemiesToCheck are colliding and solve
-		CheckEnemyToEnemy(checkCounter);
+		// check if bullets are hitting enemies and reduce enemy health
+		SolveBulletCollisions(arrEnemiesToCheck, chunk, enemiesToCheckCounter);
+
+		// check if enemies in tempArray are colliding and solve
+		CheckEnemyToEnemyCollisions(arrEnemiesToCheck, enemiesToCheckCounter);
 
 		// if player is in this chunk, solve player-enemy collisions
 		if (IsObjectInChunk(g_Player.position, g_Player.hitboxRadius, chunk) && !g_GodMode)
 		{
-			for (int checkIdx{}; checkIdx < checkCounter; ++checkIdx)
+			for (int enemiesToCheckIdx{}; enemiesToCheckIdx < enemiesToCheckCounter; ++enemiesToCheckIdx)
 			{
-				const int enemyIdx{ g_EnemiesToCheck[checkIdx] };
+				const int enemyIdx{ arrEnemiesToCheck[enemiesToCheckIdx] };
 				Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
 
 				Player& player{ g_Player };
 				
 				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
 				{
-					EjectEnemyCollision(player, enemy);
-					DamagePlayer(enemy.damage);
+					SolveEnemyCollisions(player, enemy);
+					//DamagePlayer(enemy.damage);
 				}
 			}
 		}
 	}
-	
-
 }
-void CheckEnemyToEnemy(int checkCounter)
+void CheckEnemyToEnemyCollisions(int pTempArray[], int checkCounter)
 {
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
 
@@ -1071,24 +1044,28 @@ void CheckEnemyToEnemy(int checkCounter)
 			//check to see if they are not the same enemy
 			if (enemyToCheckIndex1 != enemyToCheckIndex2)
 			{
-				const int enemy1Index{ g_EnemiesToCheck[enemyToCheckIndex1] };
-				const int enemy2Index{ g_EnemiesToCheck[enemyToCheckIndex2] }; //pls ignore the DISGUSTING names, thanks pookie pie
+				const int enemy1Index{ pTempArray[enemyToCheckIndex1] };
+				const int enemy2Index{ pTempArray[enemyToCheckIndex2] };
 
 				Enemy& enemy1{ g_pCurrentLoadedEnemies[enemy1Index] };
 				Enemy& enemy2{ g_pCurrentLoadedEnemies[enemy2Index] };
 
-				//Check if hitboxes are overlapping
-				if (AreEllipsesOverlapping(enemy1.position, enemy1.hitboxRadius, enemy2.position, enemy2.hitboxRadius))
+				// Are enemies Alive?
+				if (!(enemy1.health < 0.001f || enemy2.health < 0.001f))
 				{
-					//Solve by seperating enemies
-					EjectEnemyCollision(enemy1, enemy2);
+					//Check if hitboxes are overlapping
+					if (AreEllipsesOverlapping(enemy1.position, enemy1.hitboxRadius, enemy2.position, enemy2.hitboxRadius))
+					{
+						//Solve by seperating enemies
+						SolveEnemyCollisions(enemy1, enemy2);
+					}
 				}
 			}
 		}
 
 	}
 }
-void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2)
+void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2)
 {
 	//Sum of the radius of both enemies (this is how far apart enemies must be from each other)
 	const float sumRadii{ enemy1.hitboxRadius + enemy2.hitboxRadius };
@@ -1112,7 +1089,7 @@ void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2)
 	enemy1.position.y += -newVector.y;
 
 }
-void EjectEnemyCollision(Player& player, Enemy& enemy)
+void SolveEnemyCollisions(Player& player, Enemy& enemy)
 {
 	const float sumRadii{ player.hitboxRadius + enemy.hitboxRadius };
 
@@ -1126,6 +1103,44 @@ void EjectEnemyCollision(Player& player, Enemy& enemy)
 
 	enemy.position.x += newVector.x;
 	enemy.position.y += newVector.y;
+}
+void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter)
+{
+	int bulletCounter{};
+	int arrBulletsInChunk[g_MaxBulletsOnScreen]{};
+
+	// Create Temporary Array with bullets in current chunk
+	for (int bulletsToCheckIdx{}; bulletsToCheckIdx < g_MaxBulletsOnScreen; ++bulletsToCheckIdx)
+	{
+		if (g_BulletLifetimes[bulletsToCheckIdx] > 0.001f)
+		{
+			Bullet bullet{ g_Bullets[bulletsToCheckIdx] };
+			if (IsObjectInChunk(bullet.position, bullet.size, chunk))
+			{
+				arrBulletsInChunk[bulletCounter] = bulletsToCheckIdx;
+				++bulletCounter;
+			}
+		}
+	}
+
+	// Check if bullets in current chunk collide with enemies in current chunk
+	for (int enemiesToCheckIdx{}; enemiesToCheckIdx < checkCounter; ++enemiesToCheckIdx)
+	{	
+		for (int bulletsToCheckIdx{}; bulletsToCheckIdx < bulletCounter; ++bulletsToCheckIdx)
+		{
+			const int enemyIdx{ tempArray[enemiesToCheckIdx] };
+			Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
+
+			const int bulletIdx{ arrBulletsInChunk[bulletsToCheckIdx] };
+			Bullet& bullet{ g_Bullets[bulletIdx] };
+
+			if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, bullet.position, bullet.size))
+			{
+				DamageEnemy(enemy, bullet.damage);
+				g_BulletLifetimes[bulletIdx] = -1.f;
+			}
+		}
+	}
 }
  
 //------------------------------------------ TEST 

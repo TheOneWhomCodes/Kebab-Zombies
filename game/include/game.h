@@ -62,10 +62,11 @@ void UpdateEnemyDirections();
 void UpdateEnemyPositions(float elapsedSec);
 void ProcessCooldowns(float elapsedSec);
 void SpawnEnemies();
-void DamageEnemy(int enemyIndex, float damage);
-void IndicateDamagedEnemy(int enemyIndex);
 
 void DamagePlayer(float damage);
+
+void DamageEnemy(Enemy& enemy, float damage);
+void IndicateDamagedEnemy(Enemy& enemy);
 
 void AssignPlayerMovement();
 void RemovePlayerMovement(SDL_Keycode& pressedKey);
@@ -78,8 +79,6 @@ void RemoveBulletEntries();
 void UpdateBullets(float elapsedSec);
 void ProcessBulletsLifetime(float elapsedSec);
 
-void CheckBulletCollisions();
-bool CheckBulletToEnemy(int enemyIndex, int bulletIndex);
 
 
 
@@ -97,14 +96,15 @@ void CleanupEnemyData();
 void DeleteMapTextures();
 
 // COLLISION
+void Collisions();
 bool IsObjectInChunk(const Point2f& pos, float radius, int chunk);
-void CheckCollisions();
-void CheckEnemyToEnemy(int checkCounter);
-void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2);
-void EjectEnemyCollision(Player& player, Enemy& enemy);
+void CheckEnemyToEnemyCollisions(int pTempArray[], int enemiesToCheckCounter);
+void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2);
+void SolveEnemyCollisions(Player& player, Enemy& enemy);
 void WallCollisions();
 void SolveWallCollisions(Point2f& pos, float radius);
 
+void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter);
 
 
 // TEST FUNCTIONS

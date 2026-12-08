@@ -47,10 +47,9 @@ utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 const int g_MaxSpawnpointsEnemies{ 20 };
 Point2f g_SpawnpointEnemies[g_MaxSpawnpointsEnemies]{};
 
-const int g_CollisionCols{ 4 }; //is this even used? :sob:
+const int g_CollisionCols{ 4 }; //is this even used? :sob: - yes
 const int g_CollisionRows{ 4 };
 const int g_CollisionChunks{ g_CollisionRows * g_CollisionCols };
-int g_EnemiesToCheck[g_MaxEnemies]{};
 
 
 //------------- USABLE DATA
