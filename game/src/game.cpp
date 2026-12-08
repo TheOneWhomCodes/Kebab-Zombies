@@ -912,6 +912,56 @@ void DeleteMapTextures()
 
 
 //------------------------------------------ COLLISION
+void Collisions()
+{
+	// go chunk by chunk and solve collision enemy to enemy
+	for (int chunk{}; chunk < g_CollisionChunks; ++chunk)
+	{
+		int enemiesToCheckCounter{};
+		int arrEnemiesToCheck[g_MaxEnemies]{};
+
+		// which enemy is in current chunk -> put enemy index in g_enemiesToCheck and add to counter(max)
+		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
+		{
+			const Enemy enemy{ g_pCurrentLoadedEnemies[enemyIndex] };
+
+			// check if enemy is spawned and alive
+			if (enemy.health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
+			{
+				// check if enemy is in chunk
+				if (IsObjectInChunk(enemy.position, enemy.hitboxRadius, chunk))
+				{
+					arrEnemiesToCheck[enemiesToCheckCounter] = enemyIndex;
+					++enemiesToCheckCounter;
+				}
+			}
+		}
+
+		// check if bullets are hitting enemies and reduce enemy health
+		SolveBulletCollisions(arrEnemiesToCheck, chunk, enemiesToCheckCounter);
+
+		// check if enemies in tempArray are colliding and solve
+		CheckEnemyToEnemyCollisions(arrEnemiesToCheck, enemiesToCheckCounter);
+
+		// if player is in this chunk, solve player-enemy collisions
+		if (IsObjectInChunk(g_Player.position, g_Player.hitboxRadius, chunk) && !g_GodMode)
+		{
+			for (int enemiesToCheckIdx{}; enemiesToCheckIdx < enemiesToCheckCounter; ++enemiesToCheckIdx)
+			{
+				const int enemyIdx{ arrEnemiesToCheck[enemiesToCheckIdx] };
+				Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
+
+				Player& player{ g_Player };
+
+				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
+				{
+					SolveEnemyCollisions(player, enemy);
+					//DamagePlayer(enemy.damage);
+				}
+			}
+		}
+	}
+}
 void WallCollisions()
 {
 	
@@ -980,56 +1030,6 @@ bool IsObjectInChunk(const Point2f& pos, float radius, int chunk)
 	// not to the left or right? and not above or below? return true (object is in chunk)
 	return (!isInChunkX && !isInChunkY);
 
-}
-void Collisions()
-{
-	// go chunk by chunk and solve collision enemy to enemy
-	for (int chunk{}; chunk < g_CollisionChunks; ++chunk)
-	{
-		int enemiesToCheckCounter{};
-		int arrEnemiesToCheck[g_MaxEnemies]{};
-
-		// which enemy is in current chunk -> put enemy index in g_enemiesToCheck and add to counter(max)
-		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
-		{
-			const Enemy enemy{ g_pCurrentLoadedEnemies[enemyIndex] };
-
-			// check if enemy is spawned and alive
-			if (enemy.health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
-			{
-				// check if enemy is in chunk
-				if (IsObjectInChunk(enemy.position, enemy.hitboxRadius, chunk))
-				{
-					arrEnemiesToCheck[enemiesToCheckCounter] = enemyIndex;
-					++enemiesToCheckCounter;
-				}
-			}
-		}
-
-		// check if bullets are hitting enemies and reduce enemy health
-		SolveBulletCollisions(arrEnemiesToCheck, chunk, enemiesToCheckCounter);
-
-		// check if enemies in tempArray are colliding and solve
-		CheckEnemyToEnemyCollisions(arrEnemiesToCheck, enemiesToCheckCounter);
-
-		// if player is in this chunk, solve player-enemy collisions
-		if (IsObjectInChunk(g_Player.position, g_Player.hitboxRadius, chunk) && !g_GodMode)
-		{
-			for (int enemiesToCheckIdx{}; enemiesToCheckIdx < enemiesToCheckCounter; ++enemiesToCheckIdx)
-			{
-				const int enemyIdx{ arrEnemiesToCheck[enemiesToCheckIdx] };
-				Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
-
-				Player& player{ g_Player };
-				
-				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
-				{
-					SolveEnemyCollisions(player, enemy);
-					//DamagePlayer(enemy.damage);
-				}
-			}
-		}
-	}
 }
 void CheckEnemyToEnemyCollisions(int pTempArray[], int checkCounter)
 {
