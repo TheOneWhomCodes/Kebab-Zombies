@@ -65,8 +65,6 @@ void SpawnEnemies();
 void DamageEnemy(int enemyIndex, float damage);
 void IndicateDamagedEnemy(int enemyIndex);
 
-void CheckPlayerToEnemy();
-bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius);
 void DamagePlayer(float damage);
 
 void AssignPlayerMovement();

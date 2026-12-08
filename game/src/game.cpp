@@ -42,7 +42,6 @@ void Update(float elapsedSec)
 	ProcessCooldowns(elapsedSec);
 
 	UpdateEnemyPositions(elapsedSec);
-	CheckPlayerToEnemy();
 	UpdatePlayerPosition(elapsedSec);
 	UpdateBullets(elapsedSec);
 
@@ -534,36 +533,7 @@ void IndicateDamagedEnemy(int enemyIndex)
 
 }
 
-void CheckPlayerToEnemy()
-{
-	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
-	{
-		if (g_pCurrentSpawnedEnemies[enemyIndex] && g_pCurrentLoadedEnemies[enemyIndex].health > 0.001f)
-		{
-			const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
-			const float hitboxRadius{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius};
-			
-			const bool touchedPlayer{ DidEnemyTouchPlayer(enemyPosition, hitboxRadius) };
 
-			if (touchedPlayer)
-			{
-				const float damage{ g_pCurrentLoadedEnemies[enemyIndex].damage };
-				DamagePlayer(damage);
-			}
-
-		}
-	}
-}
-bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius )
-{
-	const float distance{ utils::GetDistance(g_Player.position, enemyPosition) };
-	if (distance < (hitboxRadius))
-	{
-		return true;
-	}
-
-	return false;
-}
 void DamagePlayer(float damage)
 {
 	if (!g_IsPlayerInvincible)
@@ -1103,6 +1073,7 @@ void CheckCollisions()
 				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
 				{
 					EjectEnemyCollision(player, enemy);
+					DamagePlayer(enemy.damage);
 				}
 			}
 		}
