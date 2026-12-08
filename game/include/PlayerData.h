@@ -13,6 +13,7 @@ struct Player
 	Vector2d lookDirection{};
 	float bulletDamage{ 8.f };
 	float bulletSize{ 12.f };
+	float firerate{ 0.15f };
 };
 
 struct Bullet

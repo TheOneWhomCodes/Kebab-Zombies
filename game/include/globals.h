@@ -4,7 +4,8 @@
 //------------- CONFIG DATA
 Player g_Player{};
 float g_InvincibilityCooldown{ 0.5f };
-float g_BulletLifetime{ 10.f };
+
+float g_BulletLifetime{ 5.f };
 const int g_MaxBulletsOnScreen{ 100 };
 
 Zombie g_ZombieData{};
@@ -18,17 +19,17 @@ int g_BatchAmount{ 1 }; // the logic for taking less than more ain't optimized!
 const float g_SpawnCooldown{ 0.1f };
 const int g_AmountEnemyTypes{ static_cast<int>(EnemyTypes::size) };
 int g_EnemyTypesPerWave[g_AmountEnemyTypes * g_MaxWaves]{
-	1, 0, 0, //wave 1
-	3, 2, 0,
-	10, 7, 1,
-	15, 10,1,
-	0, 25, 2,//wave 5
+	1, 1, 0, //wave 1
+	3, 3, 0,
+	5, 3, 1,
+	7, 3, 1,
+	0, 10, 2,//wave 5
 	0, 0, 10,
-	25, 25, 25,
-	10, 50, 0,
-	30, 30, 30,
-	50, 50, 50, // wave 10
-	0, 100, 100
+	5, 15, 0,
+	10, 20, 3,
+	50, 5, 0,
+	25, 25, 5, // wave 10
+	50, 50, 20
 };
 
 int g_TotalEnemiesPerWave[g_MaxWaves]{};
@@ -71,7 +72,13 @@ Point2f g_MousePosition{};
 bool g_IsPlayerInvincible{ false };
 float g_InvincibilityTimer{};
 
+bool g_IsAllowedToShoot{ true };
+float g_ShootTimer{};
+
 Bullet g_Bullets[g_MaxBulletsOnScreen]{};
-int g_BulletsOnScreen{};
 float g_BulletLifetimes[g_MaxBulletsOnScreen]{};
+
+int g_BulletsOnScreen{};
 bool g_IsBulletFired{ false };
+
+

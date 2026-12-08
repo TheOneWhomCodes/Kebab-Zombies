@@ -36,7 +36,7 @@ struct Zombie {
 	Rectf spriteSize{};
 	float hitboxRadius{ 20.f };
 	float maxHealth{ 10.f };
-	float speed{ 40.f };
+	float speed{ 40.f }; //40 og
 	float damage{ 8.f };
 };
 struct SpeedyZombie {

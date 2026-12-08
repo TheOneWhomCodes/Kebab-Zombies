@@ -63,6 +63,7 @@ void UpdateEnemyPositions(float elapsedSec);
 void ProcessCooldowns(float elapsedSec);
 void SpawnEnemies();
 void DamageEnemy(int enemyIndex, float damage);
+void IndicateDamagedEnemy(int enemyIndex);
 
 void CheckPlayerToEnemy();
 bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius);
