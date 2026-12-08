@@ -6,10 +6,20 @@ struct Player
 	float maxHealth{ 100.f };
 	float health{ maxHealth };
 	float speed{ 120.f };
-	float gunDamage{ 8.f };
 	float hitboxRadius{ 20.f };
 	Rectf spriteSize{};
 	Point2f position{ };
-	Vector2d movementVector{};
+	Vector2d movementDirection{};
 	Vector2d lookDirection{};
+	float bulletDamage{ 8.f };
+	float bulletSize{ 12.f };
+};
+
+struct Bullet
+{
+	float damage{};
+	float speed{};
+	float size{};
+	Point2f position{};
+	Vector2d movementDirection{};
 };

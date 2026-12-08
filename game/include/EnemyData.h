@@ -2,8 +2,9 @@
 
 enum class EnemyTypes
 {
-	Zombie,
-	SpeedyZombie,
+	zombie,
+	speedyZombie,
+	heavyZombie,
 	size
 };
 
@@ -30,21 +31,32 @@ struct Enemy // to add a property, add it in structs; Enemy, your type, datakeep
 
 struct Zombie {
 	std::string name{ "Zombie" };
-	EnemyTypes identifier{ EnemyTypes::Zombie };
+	EnemyTypes identifier{ EnemyTypes::zombie };
 	Color4f color{ 0.180f, 0.800f, 0.443f, 1.f };
 	Rectf spriteSize{};
 	float hitboxRadius{ 20.f };
 	float maxHealth{ 10.f };
-	float speed{ 35.f };
+	float speed{ 40.f };
 	float damage{ 8.f };
 };
 struct SpeedyZombie {
 	std::string name{ "SpeedyZombie" };
-	EnemyTypes identifier{ EnemyTypes::SpeedyZombie };
+	EnemyTypes identifier{ EnemyTypes::speedyZombie };
 	Color4f color{ 0.05f, 0.12f, 0.35f, 1.f };
 	Rectf spriteSize{};
 	float hitboxRadius{ 15.f };
 	float maxHealth{ 8.f };
-	float speed{ 50.f };
+	float speed{ 80.f };
 	float damage{ 4.f };
+};
+struct HeavyZombie
+{
+	std::string name{ "HeavyZombie" };
+	EnemyTypes identifier{ EnemyTypes::heavyZombie };
+	Color4f color{ 0.35f, 0.35f, 0.35f, 1.f };
+	Rectf spriteSize{};
+	float hitboxRadius{ 30.f };
+	float maxHealth{ 30.f };
+	float speed{ 30.f };
+	float damage{ 12.f };
 };

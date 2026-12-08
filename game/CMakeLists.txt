@@ -1,6 +1,7 @@
 file(GLOB GAME_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 
-add_library(Game STATIC ${GAME_SOURCES} "include/EnemyStructs.h")
+add_library(Game STATIC ${GAME_SOURCES})
+
 
 target_precompile_headers(Game PRIVATE
     "${CMAKE_SOURCE_DIR}/engine/include/engine/pch.h"

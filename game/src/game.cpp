@@ -21,14 +21,21 @@ void Draw()
 	DrawMap();
 	DrawEnemies();
 	DrawPlayer();
+	DrawBullets();
 
 	DrawPlayerDirection();
-	
+	DrawPlayerHealth();
 }
 
 // Handle gameplay, movement and collisions here.
 void Update(float elapsedSec)
 {
+
+	if (g_GameLost || g_GameWon)
+	{
+		return;
+	}
+
 	AssignPlayerMovement();
 
 	ProcessCooldowns(elapsedSec);
@@ -36,6 +43,7 @@ void Update(float elapsedSec)
 	UpdateEnemyPositions(elapsedSec);
 	CheckPlayerToEnemy();
 	UpdatePlayerPosition(elapsedSec);
+	UpdateBullets(elapsedSec);
 
 	IsWaveCleared();
 }
@@ -64,6 +72,7 @@ void OnKeyDownEvent(SDL_Keycode key)
 	{
 		StatePlayerHealth();
 	}
+
 }
 
 // Called once when a key is released.
@@ -82,6 +91,11 @@ void OnMouseMotionEvent(const SDL_MouseMotionEvent& e)
 // Called once when a mouse button is pressed.
 void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 {
+
+	if (e.button == SDL_BUTTON_LEFT)
+	{
+		AddBulletEntry();
+	}
 }
 
 // Called once when a mouse button is released.
@@ -125,6 +139,8 @@ float GenerateRandomNumber(float min, float max, int precision) {
 	return convertedRandomNumber;
 
 }
+
+
 
 //------------------------------------------ RAN AT START
 void InitializeGame()
@@ -190,10 +206,11 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 
 	if (!isRowWall && !isColWall)
 	{
+		const int mostMiddleIndex{ (((g_GridRows / 2) * g_GridCols) + g_GridCols / 2) };
 		const int spawnZoneRange{ 3 }; // example row: 0 1 3 4 5 , middle is 3, then the indexes to the left and right
 		// are invalid spawnpoints, because our spawnZoneRange is 2
-		const int startIndexPlayerZone{ (g_PlayerSpawnIndex - spawnZoneRange) - g_GridCols };
-		const int endIndexPlayerZone{ (g_PlayerSpawnIndex + spawnZoneRange) + g_GridCols };
+		const int startIndexPlayerZone{ (mostMiddleIndex - spawnZoneRange) - g_GridCols };
+		const int endIndexPlayerZone{ (mostMiddleIndex + spawnZoneRange) + g_GridCols };
 
 		if (index < startIndexPlayerZone || index > endIndexPlayerZone)
 		{
@@ -322,7 +339,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 	Enemy data{};
 	switch (givenType)
 	{
-	case EnemyTypes::Zombie:
+	case EnemyTypes::zombie:
 		data.enemyName = g_ZombieData.name;
 		data.hitboxRadius = g_ZombieData.hitboxRadius;
 		data.color = g_ZombieData.color;
@@ -332,7 +349,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_ZombieData.speed;
 		break;
 
-	case EnemyTypes::SpeedyZombie:
+	case EnemyTypes::speedyZombie:
 		data.enemyName = g_SpeedyZombieData.name;
 		data.hitboxRadius = g_SpeedyZombieData.hitboxRadius;
 		data.color = g_SpeedyZombieData.color;
@@ -340,6 +357,15 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_SpeedyZombieData.maxHealth;
 		data.maxHealth = g_SpeedyZombieData.maxHealth;
 		data.speed = g_SpeedyZombieData.speed;
+		break;
+	case EnemyTypes::heavyZombie:
+		data.enemyName = g_HeavyZombieData.name;
+		data.hitboxRadius = g_HeavyZombieData.hitboxRadius;
+		data.color = g_HeavyZombieData.color;
+		data.damage = g_HeavyZombieData.damage;
+		data.health = g_HeavyZombieData.maxHealth;
+		data.maxHealth = g_HeavyZombieData.maxHealth;
+		data.speed = g_HeavyZombieData.speed;
 		break;
 
 	default:
@@ -417,7 +443,6 @@ void ProcessCooldowns(float elapsedSec)
 {
 	if (!g_isAllowedToSpawn)
 	{
-		
 		const float updatedTimer{ g_SpawnTimer + elapsedSec };
 		if (g_SpawnCooldown - updatedTimer < 0.0001f)
 		{
@@ -442,6 +467,10 @@ void ProcessCooldowns(float elapsedSec)
 		{
 			g_InvincibilityTimer = updatedTimer;
 		}
+	}
+	if (g_IsBulletFired)
+	{
+		ProcessBulletsLifetime(elapsedSec);
 	}
 }
 void SpawnEnemies()
@@ -471,14 +500,17 @@ void SpawnEnemies()
 	g_NextBatchIndex = startBatchIndex + g_BatchAmount;
 	g_isAllowedToSpawn = false;
 }
+void DamageEnemy(int enemyIndex, float damage)
+{
+	//include defense
+	g_pCurrentLoadedEnemies[enemyIndex].health -= damage;
+}
 
 void CheckPlayerToEnemy()
 {
-
-
 	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
 	{
-		if (g_pCurrentSpawnedEnemies[enemyIndex])
+		if (g_pCurrentSpawnedEnemies[enemyIndex] && g_pCurrentLoadedEnemies[enemyIndex].health > 0.001f)
 		{
 			const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
 			const float hitboxRadius{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius};
@@ -497,7 +529,7 @@ void CheckPlayerToEnemy()
 bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius )
 {
 	const float distance{ utils::GetDistance(g_Player.position, enemyPosition) };
-	if (distance < (hitboxRadius * 2))
+	if (distance < (hitboxRadius))
 	{
 		return true;
 	}
@@ -508,7 +540,14 @@ void DamagePlayer(float damage)
 {
 	if (!g_IsPlayerInvincible)
 	{
-		g_Player.health -= damage;
+		const float newHealth{ g_Player.health -= damage };
+		if (newHealth <= 0)
+		{
+			g_GameLost = true;
+			return;
+		}
+
+		g_Player.health = newHealth;
 		g_IsPlayerInvincible = true;
 	}
 
@@ -540,8 +579,8 @@ void AssignPlayerMovement()
 		horizontalMovement -= 1;
 	}
 
-	g_Player.movementVector.x = horizontalMovement;
-	g_Player.movementVector.y = verticalMovement;
+	g_Player.movementDirection.x = horizontalMovement;
+	g_Player.movementDirection.y = verticalMovement;
 
 
 }
@@ -553,8 +592,8 @@ void UpdatePlayerPosition(float elapsedSec)
 		return;
 	}
 
-	const float horizontalDisplacement{ g_Player.movementVector.x * g_Player.speed * elapsedSec };
-	const float verticalDisplacement(g_Player.movementVector.y * g_Player.speed * elapsedSec);
+	const float horizontalDisplacement{ g_Player.movementDirection.x * g_Player.speed * elapsedSec };
+	const float verticalDisplacement(g_Player.movementDirection.y * g_Player.speed * elapsedSec);
 
 	g_Player.position.x += horizontalDisplacement;
 	g_Player.position.y += verticalDisplacement;
@@ -573,6 +612,145 @@ void UpdatePlayerDirection()
 	g_Player.lookDirection.y = dY / distance;
 
 }
+
+void AddBulletEntry()
+{
+	const float bulletSpeed{ 170.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
+	if (g_BulletsOnScreen >= g_MaxBulletsOnScreen)
+	{
+		RemoveBulletEntries();
+		//ResizeBulletArray();
+	}
+	
+	g_IsBulletFired = true;
+	g_Bullets[g_BulletsOnScreen].damage = g_Player.bulletDamage;
+	g_Bullets[g_BulletsOnScreen].size = g_Player.bulletSize;
+	g_Bullets[g_BulletsOnScreen].speed = bulletSpeed;
+	g_Bullets[g_BulletsOnScreen].position = g_Player.position;
+	g_Bullets[g_BulletsOnScreen].movementDirection = g_Player.lookDirection;
+
+	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
+	++g_BulletsOnScreen;
+}
+void ResizeBulletArray()
+{
+
+	std::cout << "Resizing our bullet array! amount Bullets: " << g_BulletsOnScreen << "\n";
+	Bullet helperBulletArray[g_MaxBulletsOnScreen]{};
+	float helperLifetimeArray[g_MaxBulletsOnScreen]{};
+
+	int counter{};
+	for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
+	{
+		if (g_BulletLifetimes[bulletIndex] > 0.001f)
+		{
+			helperBulletArray[counter] = g_Bullets[bulletIndex];
+			helperLifetimeArray[counter] = g_BulletLifetimes[bulletIndex];
+			++counter;
+		}
+
+	}
+
+
+	if (counter >= g_MaxBulletsOnScreen) //no need to resize if everythin needs to be kept burger boy
+	{
+		return;
+	}
+
+	for (int counterIndex{}; counterIndex < g_MaxBulletsOnScreen; ++counterIndex)
+	{
+		if (counterIndex < counter)
+		{
+			g_Bullets[counterIndex] = helperBulletArray[counterIndex];
+			g_BulletLifetimes[counterIndex] = helperLifetimeArray[counterIndex];
+		}
+		else
+		{
+			g_BulletLifetimes[counterIndex] = -1.f;
+		}
+	}
+	g_BulletsOnScreen = counter;
+
+	std::cout << "New amount Bullets: " << g_BulletsOnScreen << "\n";
+}
+void RemoveBulletEntries()
+{
+
+	g_BulletLifetimes[0] = -1.f;
+	ResizeBulletArray();
+}
+
+
+void UpdateBullets(float elapsedSec)
+{
+
+	CheckBulletCollisions();
+
+	for (int currentBulletIndex{}; currentBulletIndex < g_MaxBulletsOnScreen; ++currentBulletIndex)
+	{
+		if (g_BulletLifetimes[currentBulletIndex] > 0.001f)
+		{
+			const float speed{ g_Bullets[currentBulletIndex].speed };
+			const Vector2d movementDirection{ g_Bullets[currentBulletIndex].movementDirection };
+
+			const float horizontalDisplacement{ movementDirection.x * speed * elapsedSec };
+			const float verticalDisplacement{ movementDirection.y * speed * elapsedSec };
+
+			g_Bullets[currentBulletIndex].position.x += horizontalDisplacement;
+			g_Bullets[currentBulletIndex].position.y += verticalDisplacement;
+		}
+	}
+}
+void ProcessBulletsLifetime(float elapsedSec)
+{
+	bool foundBulletFired{ false };
+
+	for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
+	{
+		if (g_BulletLifetimes[bulletIndex] > 0.001f)
+		{
+			foundBulletFired = true;
+			g_BulletLifetimes[bulletIndex] -= elapsedSec;
+		}
+
+
+	}
+	g_IsBulletFired = foundBulletFired;
+}
+
+void CheckBulletCollisions()
+{
+	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
+	{
+		if (g_pCurrentSpawnedEnemies[enemyIndex])
+		{
+			for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
+			{
+				if (g_BulletLifetimes[bulletIndex] > 0.001f)
+				{
+					const bool didCollide{ CheckBulletToEnemy(enemyIndex, bulletIndex) };
+					if (didCollide)
+					{
+						const float damage{ g_Bullets[bulletIndex].damage };
+						DamageEnemy(enemyIndex, damage);
+						g_BulletLifetimes[bulletIndex] = -1.f;
+
+					}
+				}
+			}
+		}
+	}
+	
+}//optimize pls
+bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
+{
+	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
+	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
+
+	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
+	const float bulletHitbox{ g_Bullets[bulletIndex].size };
+	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
+} 
 
 
 //------------------------------------------ DRAW
@@ -642,6 +820,80 @@ void DrawPlayer()
 		playerFatness
 	);
 }
+void DrawBullets()
+{
+	const Color4f bulletColor{ 1.f, 0.4f, 0.f, 0.7f };
+	
+	SetColor(bulletColor);
+
+	for (int currentBulletIndex{}; currentBulletIndex < g_MaxBulletsOnScreen; ++currentBulletIndex)
+	{
+		if (g_BulletLifetimes[currentBulletIndex] > 0.001f)
+		{
+			const Point2f bulletPosition{ g_Bullets[currentBulletIndex].position };
+			const float bulletSize{ g_Bullets[currentBulletIndex].size };
+
+			FillEllipse(
+				bulletPosition,
+				bulletSize,
+				bulletSize
+			);
+		}
+	}
+}
+void DrawPlayerHealth()
+{
+	const Color4f healthColor{ 0.8f, 0.f, 0.f, 1.f };
+	const Color4f backgroundColor{ 0.2f, 0.2f, 0.2f, 1.f };
+	const Color4f outlineColor{ 0.8f, 0.8f, 0.8f, 1.f };
+	const float outlineFatness{ 2.f };
+
+	const float width{ g_WindowHeight * 0.6f };
+	const float height{ g_WindowHeight * 0.05f };
+
+	const Point2f drawPosition{
+		g_WindowWidth / 2 - width / 2,
+		g_WindowHeight * 0.925f
+	};
+
+	float fillWidth{ (g_Player.health / g_Player.maxHealth) * width };
+
+	if (fillWidth < 0.001f)
+	{
+		fillWidth = 0.f;
+	}
+
+	// Background of the bar:
+	SetColor(backgroundColor);
+	FillRect(
+		drawPosition,
+		width,
+		height
+	);
+	// Main healthBar
+	SetColor(healthColor);
+	FillRect(
+		drawPosition,
+		fillWidth,
+		height
+	);
+
+	// Outline
+	SetColor(outlineColor);
+	DrawRect(
+		drawPosition,
+		width,
+		height,
+		outlineFatness
+	);
+
+
+	
+
+	
+
+}
+
 
 
 //------------------------------------------ CLEANUP FUNCTIONS

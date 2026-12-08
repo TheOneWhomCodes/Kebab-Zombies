@@ -62,6 +62,7 @@ void UpdateEnemyDirections();
 void UpdateEnemyPositions(float elapsedSec);
 void ProcessCooldowns(float elapsedSec);
 void SpawnEnemies();
+void DamageEnemy(int enemyIndex, float damage);
 
 void CheckPlayerToEnemy();
 bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius);
@@ -72,8 +73,14 @@ void RemovePlayerMovement(SDL_Keycode& pressedKey);
 void UpdatePlayerPosition(float elapsedSec);
 void UpdatePlayerDirection();
 
+void AddBulletEntry();
+void ResizeBulletArray();
+void RemoveBulletEntries();
+void UpdateBullets(float elapsedSec);
+void ProcessBulletsLifetime(float elapsedSec);
 
-
+void CheckBulletCollisions();
+bool CheckBulletToEnemy(int enemyIndex, int bulletIndex);
 
 
 
@@ -81,6 +88,8 @@ void UpdatePlayerDirection();
 void DrawMap();
 void DrawEnemies();
 void DrawPlayer();
+void DrawBullets();
+void DrawPlayerHealth();
 
 
 // CLEANUP FUNCTIONS
