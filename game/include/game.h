@@ -104,6 +104,8 @@ void CheckEnemyToEnemy(int checkCounter);
 void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2);
 void EjectEnemyCollision(Player& player, Enemy& enemy);
 void WallCollision();
+void SolveWallCollisions(Point2f& pos, float radius);
+
 
 
 // TEST FUNCTIONS

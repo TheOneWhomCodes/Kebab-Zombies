@@ -937,39 +937,41 @@ void DeleteMapTextures()
 //------------------------------------------ COLLISION
 void WallCollision()
 {
+	
+	//Check every enemy if they're in a wall and solve
+	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
+	{
+		Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
+		
+		SolveWallCollisions(enemy.position, enemy.hitboxRadius);
+	}
+
+	//Check if player is in a wall and solve
+	SolveWallCollisions(g_Player.position, g_Player.hitboxRadius);
+}
+void SolveWallCollisions(Point2f& pos, float radius)
+{
 	const float leftBorder{ (g_WindowWidth / g_GridCols) * g_WallThickness };
 	const float rightBorder{ g_WindowWidth - leftBorder };
 
 	const float topBorder{ (g_WindowHeight / g_GridRows) * g_WallThickness };
 	const float bottomBorder{ g_WindowHeight - topBorder };
 
-	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
+	if (pos.x - radius < leftBorder) //check leftside to border
 	{
-
-		const Enemy enemy{ g_pCurrentLoadedEnemies[idx] };
-
-		float enemyLeft{ enemy.position.x - enemy.hitboxRadius };
-		float enemyRight{ enemy.position.x + enemy.hitboxRadius };
-		float enemyTop{ enemy.position.y - enemy.hitboxRadius };
-		float enemyBottom{ enemy.position.y + enemy.hitboxRadius };
-
-		if (enemyLeft < leftBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.x = leftBorder + enemy.hitboxRadius;
-		}
-		else if (enemyRight > rightBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.x = rightBorder - enemy.hitboxRadius;
-		}
-		if (enemyTop < topBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.y = topBorder + enemy.hitboxRadius;
-		}
-		else if (enemyBottom > bottomBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.y = bottomBorder - enemy.hitboxRadius;
-		}
-
+		pos.x = leftBorder + radius;
+	}
+	else if (pos.x + radius > rightBorder) //check rightside to border
+	{
+		pos.x = rightBorder - radius;
+	}
+	if (pos.y - radius < topBorder)	//check top to border
+	{
+		pos.y = topBorder + radius;
+	}
+	else if (pos.y + radius > bottomBorder) //check bottom to border
+	{
+		pos.y = bottomBorder - radius;
 	}
 }
 bool IsEnemyInChunk(int enemyIndex, int chunk)
