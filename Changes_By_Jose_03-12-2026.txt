@@ -1,0 +1,7 @@
+enemiesamount = "g_TotalEnemiesPerWave[g_CurrentWave]" made into a global "g_TotalEnemiesCurrentWave" and is only changed in Load Wave
+
+Created WallCollision function Seperate from UpdateEnemyPositions
+Created globals.h to store globals
+
+Replaced all Chunk logic with a for loop
+
