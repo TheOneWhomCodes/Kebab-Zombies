@@ -434,7 +434,6 @@ void UpdateEnemyPositions(float elapsedSec)
 		const Vector2d direction{ g_pCurrentLoadedEnemies[idx].direction};
 		const float speed{ g_pCurrentLoadedEnemies[idx].speed };
 		
-
 		g_pCurrentLoadedEnemies[idx].position.x += direction.x * speed * elapsedSec;
 		g_pCurrentLoadedEnemies[idx].position.y += direction.y * speed * elapsedSec;
 	}
@@ -1034,6 +1033,37 @@ bool IsEnemyInChunk(int enemyIndex, int chunk)
 	return (!isInChunkX && !isInChunkY);
 
 }
+bool IsPlayerInChunk(int chunk)
+{
+	const int chunkRow{ chunk % g_CollisionCols };
+	const int chunkCol{ chunk / g_CollisionRows };
+
+	const float chunkWidth{ g_WindowWidth / g_CollisionCols };
+	const float chunkHeight{ g_WindowHeight / g_CollisionRows };
+
+	const Point2f currentChunk
+	{
+		chunkCol * chunkWidth,
+		chunkRow * chunkHeight
+	};
+
+	const Player player{ g_Player };
+
+	float playerLeft{ player.position.x - player.hitboxRadius };
+	float playerRight{ player.position.x + player.hitboxRadius };
+	float playerTop{ player.position.y - player.hitboxRadius };
+	float playerBottom{ player.position.y + player.hitboxRadius };
+
+	// Is player to left or to the right of chunk?
+	const bool isInChunkX{ playerLeft > (currentChunk.x + chunkWidth) || playerRight < currentChunk.x };
+
+	// is player above or below chunk?
+	const bool isInChunkY{ playerTop > (currentChunk.y + chunkHeight) || playerBottom < currentChunk.y };
+
+	// not to the left or right and not above or below? return true (is in chunk)
+	return (!isInChunkX && !isInChunkY);
+
+}
 void CheckCollisions()
 {
 	// go chunk by chunk and solve collision enemy to enemy
@@ -1045,7 +1075,7 @@ void CheckCollisions()
 		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
 		{
 			// check if enemy is spawned and alive
-			if (g_pCurrentLoadedEnemies[enemyIndex].health > 0 && g_pCurrentSpawnedEnemies[enemyIndex])
+			if (g_pCurrentLoadedEnemies[enemyIndex].health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
 			{
 
 				// check if enemy is in chunk
@@ -1059,6 +1089,23 @@ void CheckCollisions()
 
 		// check if enemies in g_enemiesToCheck are colliding and solve
 		CheckEnemyToEnemy(checkCounter);
+
+		// if player is in this chunk, solve player-enemy collisions
+		if (IsPlayerInChunk(chunk))
+		{
+			for (int checkIdx{}; checkIdx < checkCounter; ++checkIdx)
+			{
+				const int enemyIdx{ g_EnemiesToCheck[checkIdx] };
+				Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
+
+				Player player{ g_Player };
+				
+				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
+				{
+					EjectEnemyCollision(player, enemy);
+				}
+			}
+		}
 	}
 	
 	WallCollision();
@@ -1068,64 +1115,70 @@ void CheckEnemyToEnemy(int checkCounter)
 {
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
 
+	//loop through enemies one by one
 	for (int enemyToCheckIndex1{}; enemyToCheckIndex1 < checkCounter; ++enemyToCheckIndex1)
 	{
+		//loop through enemies to compare to enemy1
 		for (int enemyToCheckIndex2{}; enemyToCheckIndex2 < checkCounter; ++enemyToCheckIndex2)
 		{
+			//check to see if they are not the same enemy
 			if (enemyToCheckIndex1 != enemyToCheckIndex2)
 			{
 				const int enemy1Index{ g_EnemiesToCheck[enemyToCheckIndex1] };
 				const int enemy2Index{ g_EnemiesToCheck[enemyToCheckIndex2] }; //pls ignore the DISGUSTING names, thanks pookie pie
 
-				const Point2f enemy1Pos{ g_pCurrentLoadedEnemies[enemy1Index].position };
-				const Point2f enemy2Pos{ g_pCurrentLoadedEnemies[enemy2Index].position };
+				Enemy& enemy1{ g_pCurrentLoadedEnemies[enemy1Index] };
+				Enemy& enemy2{ g_pCurrentLoadedEnemies[enemy2Index] };
 
-				const float enemy1Radius{ g_pCurrentLoadedEnemies[enemy1Index].hitboxRadius };
-				const float enemy2Radius{ g_pCurrentLoadedEnemies[enemy2Index].hitboxRadius };
-
-				const bool areObjectsOverlapping{ AreEllipsesOverlapping(enemy1Pos,enemy1Radius, enemy2Pos, enemy2Radius) };
-
-				if (areObjectsOverlapping)
+				//Check if hitboxes are overlapping
+				if (AreEllipsesOverlapping(enemy1.position, enemy1.hitboxRadius, enemy2.position, enemy2.hitboxRadius))
 				{
-					EjectEnemyCollision(enemy1Index, enemy2Index);
+					//Solve by seperating enemies
+					EjectEnemyCollision(enemy1, enemy2);
 				}
 			}
 		}
 
 	}
 }
-void EjectEnemyCollision(int enemy1Index, int enemy2Index)
+void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2)
 {
-	const Point2f enemy1Pos{ g_pCurrentLoadedEnemies[enemy1Index].position };
-	Point2f enemy2Pos{ g_pCurrentLoadedEnemies[enemy2Index].position };
+	//Sum of the radius of both enemies (this is how far apart enemies must be from each other)
+	const float sumRadii{ enemy1.hitboxRadius + enemy2.hitboxRadius };
 
-	const float enemy1Radius{ g_pCurrentLoadedEnemies[enemy1Index].hitboxRadius };
-	const float enemy2Radius{ g_pCurrentLoadedEnemies[enemy2Index].hitboxRadius };
-
-	const float sumRadii{ enemy1Radius + enemy2Radius };
-
-	Vector2d vector{ enemy2Pos.x - enemy1Pos.x, enemy2Pos.y - enemy1Pos.y };
+	//Vector from enemy1 to enemy2 - gives us 1 direction and length
+	Vector2d vector{ enemy2.position.x - enemy1.position.x, enemy2.position.y - enemy1.position.y };
 
 	float length{ sqrtf(vector.x * vector.x + vector.y * vector.y) };
 
-
+	//Normlize vector and subtract their current distance with the distand they must have
 	Vector2d newVector{ vector.x / length, vector.y / length };
-	const float newLength{ (sumRadii - GetDistance(enemy1Pos, enemy2Pos))  };
+	const float newLength{ (sumRadii - GetDistance(enemy1.position, enemy2.position)) / 2 };
 	newVector = Vector2d{ newVector.x * newLength, newVector.y * newLength };
 
-	//collisionCorrection
+	//Add vector to second enemy position
+	enemy2.position.x += newVector.x;
+	enemy2.position.y += newVector.y;
 
-	g_pCurrentLoadedEnemies[enemy2Index].position.x += newVector.x;
-	g_pCurrentLoadedEnemies[enemy2Index].position.y += newVector.y;
+	//Add opposite direction vector for first enemy
+	enemy1.position.x += -newVector.x;
+	enemy1.position.y += -newVector.y;
 
+}
+void EjectEnemyCollision(Player& player, Enemy& enemy)
+{
+	const float sumRadii{ player.hitboxRadius + enemy.hitboxRadius };
 
-	newVector.x = -newVector.x;
-	newVector.y = -newVector.y;
+	Vector2d vector{ enemy.position.x - player.position.x, enemy.position.y - player.position.y };
 
-	g_pCurrentLoadedEnemies[enemy1Index].position.x += newVector.x;
-	g_pCurrentLoadedEnemies[enemy1Index].position.y += newVector.y;
+	float length{ sqrtf(vector.x * vector.x + vector.y * vector.y) };
 
+	Vector2d newVector{ vector.x / length, vector.y / length };
+	const float newLength{ (sumRadii - GetDistance(player.position, enemy.position)) };
+	newVector = Vector2d{ newVector.x * newLength, newVector.y * newLength };
 
+	enemy.position.x += newVector.x;
+	enemy.position.y += newVector.y;
 }
  
 //------------------------------------------ TEST 

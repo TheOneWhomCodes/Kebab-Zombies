@@ -100,9 +100,11 @@ void DeleteMapTextures();
 
 // COLLISION
 bool IsEnemyInChunk(int enemyIndex, int chunk);
+bool IsPlayerInChunk(int chunk);
 void CheckCollisions();
 void CheckEnemyToEnemy(int checkCounter);
-void EjectEnemyCollision(int enemy1Index, int enemy2Index);
+void EjectEnemyCollision(Enemy& enemy1, Enemy& enemy2);
+void EjectEnemyCollision(Player& player, Enemy& enemy);
 void WallCollision();
 
 
