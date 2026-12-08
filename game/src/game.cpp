@@ -1,6 +1,7 @@
 #include "game.h"
 #include <iostream>
 
+
 using namespace utils;
 
 #pragma region gameFunctions
@@ -504,6 +505,21 @@ void DamageEnemy(int enemyIndex, float damage)
 {
 	//include defense
 	g_pCurrentLoadedEnemies[enemyIndex].health -= damage;
+	IndicateDamagedEnemy(enemyIndex);
+
+}
+void IndicateDamagedEnemy(int enemyIndex)
+{
+	Color4f currentColor{ g_pCurrentLoadedEnemies[enemyIndex].color };
+	const float healthRatio{ g_pCurrentLoadedEnemies[enemyIndex].health / g_pCurrentLoadedEnemies[enemyIndex].maxHealth };
+
+	
+	currentColor.r *= healthRatio;
+	currentColor.g *= healthRatio;
+	currentColor.b *= healthRatio;
+	g_pCurrentLoadedEnemies[enemyIndex].color = currentColor;
+
+
 }
 
 void CheckPlayerToEnemy()
@@ -642,20 +658,20 @@ void ResizeBulletArray()
 	int counter{};
 	for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
 	{
-		if (g_BulletLifetimes[bulletIndex] > 0.001f)
+		if (g_BulletLifetimes[bulletIndex] > 0.1f)
 		{
 			helperBulletArray[counter] = g_Bullets[bulletIndex];
-			helperLifetimeArray[counter] = g_BulletLifetimes[bulletIndex];
+			helperLifetimeArray[counter] = g_BulletLifetime;
 			++counter;
 		}
 
 	}
 
 
-	if (counter >= g_MaxBulletsOnScreen) //no need to resize if everythin needs to be kept burger boy
-	{
-		return;
-	}
+	//if (counter >= g_MaxBulletsOnScreen) //no need to resize if everythin needs to be kept burger boy
+	//{
+	//	return;
+	//}
 
 	for (int counterIndex{}; counterIndex < g_MaxBulletsOnScreen; ++counterIndex)
 	{
@@ -676,15 +692,14 @@ void ResizeBulletArray()
 void RemoveBulletEntries()
 {
 
-	g_BulletLifetimes[0] = -1.f;
+	for (int idx{}; idx < 20; ++idx)
+	{
+		g_BulletLifetimes[idx] = -1.f;
+	}
 	ResizeBulletArray();
 }
-
-
 void UpdateBullets(float elapsedSec)
 {
-
-	CheckBulletCollisions();
 
 	for (int currentBulletIndex{}; currentBulletIndex < g_MaxBulletsOnScreen; ++currentBulletIndex)
 	{
@@ -700,6 +715,8 @@ void UpdateBullets(float elapsedSec)
 			g_Bullets[currentBulletIndex].position.y += verticalDisplacement;
 		}
 	}
+
+	CheckBulletCollisions();
 }
 void ProcessBulletsLifetime(float elapsedSec)
 {
@@ -707,7 +724,7 @@ void ProcessBulletsLifetime(float elapsedSec)
 
 	for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
 	{
-		if (g_BulletLifetimes[bulletIndex] > 0.001f)
+		if (g_BulletLifetimes[bulletIndex] > 0.01f)
 		{
 			foundBulletFired = true;
 			g_BulletLifetimes[bulletIndex] -= elapsedSec;
@@ -722,7 +739,7 @@ void CheckBulletCollisions()
 {
 	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
 	{
-		if (g_pCurrentSpawnedEnemies[enemyIndex])
+		if (g_pCurrentSpawnedEnemies[enemyIndex] && g_pCurrentLoadedEnemies[enemyIndex].health > 0.0001f)
 		{
 			for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
 			{
