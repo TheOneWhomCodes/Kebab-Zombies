@@ -51,8 +51,12 @@ void CreateSpawnpoints();
 bool VerifySpawnpointIndex(int index, Point2f& position);
 void LoadMapTextures();
 
+
+
+
 //------------------------------------------ CORE GAME FUNCTIONS
 void IsWaveCleared();
+void LoadWaveDisplay(const std::string& waveText);
 void LoadWave();
 int CreateEnemy(Enemy waveEnemyArray[], EnemyTypes givenType, int amountWanted, int startIndex = 0);
 Enemy GetEnemyData(const EnemyTypes& givenType);
@@ -90,19 +94,31 @@ void UpgradePlayerSpeed();
 void UpgradePlayerBulletSize();
 
 
+//------------------------------------------ UI FUNCTIONS
+void LoadUpgradeTextures();
+void LoadPointsStatTexture();
+void LoadDamageStatTexture();
+void LoadSpeedStatTexture();
+void LoadBulletSizeStatTexture();
 
 // DRAW FUNCTIONS
 void DrawMap();
 void DrawEnemies();
 void DrawPlayer();
 void DrawBullets();
+
 void DrawPlayerHealth();
+void DisplayWave();
+void DisplayStatScreen();
+void DisplayUpgradeButtons();
 
 
 // CLEANUP FUNCTIONS
 void CleanupData();
 void CleanupEnemyData();
 void DeleteMapTextures();
+void DeleteWaveDisplay();
+void DeleteUpgradeTextures();
 
 // COLLISION
 bool IsEnemyInChunk(int enemyIndex, int chunk);
