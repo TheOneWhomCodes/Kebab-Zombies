@@ -412,7 +412,7 @@ void UpdateEnemyPositions(float elapsedSec)
 {
 
 	// iterations = how many times we correct collision per frame
-	const int collisionSolves{ 1 }; // the more the better, but at cost of performance
+	const int collisionSolves{ 4 }; // the more the better, but at cost of performance
 
 	for (int i{}; i < collisionSolves; ++i)
 	{
@@ -956,7 +956,7 @@ void Collisions()
 				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
 				{
 					SolveEnemyCollisions(player, enemy);
-					//DamagePlayer(enemy.damage);
+					DamagePlayer(enemy.damage);
 				}
 			}
 		}
