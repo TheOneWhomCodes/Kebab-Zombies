@@ -68,6 +68,7 @@ void ProcessCooldowns(float elapsedSec);
 void SpawnEnemies();
 
 void DamagePlayer(float damage);
+void HealPlayer(float heal);
 
 void DamageEnemy(Enemy& enemy, float damage);
 void IndicateDamagedEnemy(Enemy& enemy);
@@ -87,8 +88,12 @@ void ProcessBulletsLifetime(float elapsedSec);
 //------------------------------------------ GAMEPLAY FUNCTIONS
 void AwardPlayerPoints(int points);
 void UpgradePlayerDamage();
+void UpgradePlayerLifesteal();
+void UpgradePlayerThorns();
+void UpgradePlayerDefense();
 void UpgradePlayerSpeed();
 void UpgradePlayerBulletSize();
+void UpgradePlayerFirerate();
 
 void PressedUpgradeButton();
 void UpgradePlayerStat(int statIndex);
@@ -96,14 +101,24 @@ void UpgradePlayerStat(int statIndex);
 void AddBossEnemy(int enemyIndex, std::string& bossName);
 void RemoveBossTag(EnemyTypes& givenType);
 
+void AddSpecialEnemy(int enemyIndex);
+void ProcessSpecialEnemyCooldowns(float elapsedSec);
+
+void ActivateSpecialEnemyAbility(Enemy& givenEnemy);
+void ToggleEnragedZombie(Enemy& givenEnemy);
+
 
 
 //------------------------------------------ UI FUNCTIONS
 void LoadUpgradeTextures();
 void LoadPointsStatTexture();
 void LoadDamageStatTexture();
+void LoadLifestealStatTexture();
+void LoadThornsStatTexture();
+void LoadDefenseStatTexture();
 void LoadSpeedStatTexture();
 void LoadBulletSizeStatTexture();
+void LoadFirerateStatTexture();
 
 // DRAW FUNCTIONS
 void DrawMap();
@@ -126,6 +141,7 @@ void DeleteWaveDisplay();
 void DeletePointsDisplay();
 void DeleteUpgradeTextures();
 void ResetBossEnemies();
+void ResetSpecialEnemies();
 
 // COLLISION
 void Collisions();

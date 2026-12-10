@@ -6,6 +6,8 @@ enum class EnemyTypes
 	speedyZombie,
 	heavyZombie,
 	chunkyZombie,
+	enragedZombie,
+	rusherZombie,
 	size
 };
 
@@ -29,7 +31,10 @@ struct Enemy // to add a property, add it in structs; Enemy, your type, datakeep
 	Rectf spriteSize{}; 
 	Point2f position{};
 	Vector2d direction{};
+	bool aimingForPlayer{ true };
 	bool isBoss{};
+	bool isEnraged{};
+	bool isUsingAbility{};
 };
 
 struct Zombie {
@@ -74,10 +79,38 @@ struct ChunkyZombie
 	EnemyTypes identifier{ EnemyTypes::chunkyZombie };
 	Color4f color{ 0.502f, 0.502f, 0.f, 1.f };
 	Rectf spriteSize{};
-	int worthPoints{ 100 };
+	int worthPoints{ 125 };
 	float hitboxRadius{ 25.f };
-	float maxHealth{ 150.f };
-	float speed{ 70.f };
+	float maxHealth{ 300.f };
+	float speed{ 65.f };
 	float damage{ 30.f };
+	bool isBoss{ true };
+};
+
+struct EnragedZombie
+{
+	std::string name{ "Enraged Zombie" };
+	EnemyTypes identifier{ EnemyTypes::enragedZombie };
+	Color4f color{ 0.4f, 0.f, 0.f, 1.f };
+	Rectf spriteSize{};
+	int worthPoints{ 50 };
+	float hitboxRadius{ 25.f };
+	float maxHealth{ 60.f };
+	float speed{ 50.f };
+	float damage{ 20.f };
+	bool isEnraged{ true };
+};
+
+struct RusherZombie
+{
+	std::string name{ "Rusher" };
+	EnemyTypes identifier{ EnemyTypes::rusherZombie };
+	Color4f color{ 0.5f, 0.5f, 0.5f, 1.f };
+	Rectf spriteSize{};
+	int worthPoints{ 150 };
+	float hitboxRadius{ 35.f };
+	float maxHealth{ 500.f };
+	float speed{ 150.f };
+	float damage{ 50.f };
 	bool isBoss{ true };
 };

@@ -6,50 +6,68 @@ Player g_Player{};
 float g_InvincibilityCooldown{ 0.5f };
 bool g_GodMode{};
 
-float g_BulletLifetime{ 5.f };
+float g_BulletLifetime{ 3.f };
 const int g_MaxBulletsOnScreen{ 100 };
 
 const std::string g_StatsFont{ "wave.ttf" };
+const Color4f g_PriceColor{ 0.13f, 0.55f, 0.34f, 1.f };
+const int g_FontSize{ 30 };
+
 const std::string g_BossFont{ "Oswald-Regular.ttf" };
+
 
 UpgradePrices g_BasePrices{}; //These are used as the reference base prices
 UpgradePrices g_CurrentPrices{}; // The actual required price
 
 UpgradeLevels g_Levels{};
-UpgradeLevels g_MaxLevels{ //Damage, BulletSize, Speed
+UpgradeLevels g_MaxLevels{ //Damage, lifeSteal, thorns, Defense, Speed, Firerate, bulletsize
 	10,
 	6,
-	10
+	10,
+	5,
+	10,
+	4,
+	5
 };
 
 Zombie g_ZombieData{};
 SpeedyZombie g_SpeedyZombieData{};
 HeavyZombie g_HeavyZombieData{};
 ChunkyZombie g_ChunkyZombieData{};
+EnragedZombie g_EnragedZombieData{};
+RusherZombie g_RusherZombieData{};
 
 const int g_MaxEnemies{ 150 };
-const int g_MaxWaves{ 30 };
+const int g_MaxSpecialEnemies{ 10 };
+const float g_SpecialEnemyCooldown{ 5.f };
+
+const int g_MaxWaves{ 18 };
 const float g_WaveCooldown{ 5.f };
 
 int g_BatchAmount{ 1 }; // the logic for taking less than more ain't optimized!
 const float g_SpawnCooldown{ 0.1f };
 const int g_AmountEnemyTypes{ static_cast<int>(EnemyTypes::size) };
+
 int g_EnemyTypesPerWave[g_AmountEnemyTypes * g_MaxWaves]{
-	1, 1, 0, 0, //wave 1
-	3, 3, 0, 0,
-	5, 3, 1, 0,
-	7, 3, 1, 0,
-	0, 10, 2, 0,//wave 5
-	0, 0, 3, 0,
-	10, 20, 0, 0,
-	10, 10, 4, 0,
-	10, 10, 10, 0,
-	5, 5, 2, 1, // wave 10
-	0, 0, 20, 0,
-	10, 10, 5, 0,
-	0, 20, 20, 2,
-	50, 50, 0, 0,
-	0, 0, 50, 5, // wave 15
+// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher
+	1, 1, 0, 0, 0, 0, //wave 1
+	3, 3, 0, 0, 0, 0,
+	5, 3, 1, 0, 0, 0,
+	7, 3, 1, 0, 0, 0,
+	0, 10, 2, 0, 0, 0,//wave 5
+	0, 0, 3, 0, 0, 0,
+	10, 20, 0, 0, 0, 0,
+	10, 10, 4, 0, 0, 0,
+	10, 10, 10, 0, 0, 0,
+	5, 5, 2, 1, 0, 0, // wave 10
+	0, 0, 20, 0, 0, 0,
+	10, 10, 5, 0, 0, 0,
+	0, 20, 20, 2, 0, 0,
+	0, 10, 0, 4, 0, 0,
+	0, 0, 0, 1, 3, 0, // wave 15
+	0, 0, 10, 0, 2, 1,
+	0, 0, 0, 2, 10, 0,
+	0, 0, 0, 5, 1, 3,
 };
 
 int g_TotalEnemiesPerWave[g_MaxWaves]{};
@@ -64,7 +82,7 @@ const int g_WallThickness{ 1 }; //Index size,   wallColIndex{ 1 };, wallRowIndex
 utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 
 //const Point2f g_StatScreenDimensions{ 200.f, 400.f };
-const int g_AmountPlayerStats{ 3 };
+const int g_AmountPlayerStats{ static_cast<int>(StatOrder::size)};
 utils::Texture g_Stats[g_AmountPlayerStats]{};
 utils::Texture g_UpgradeCosts[g_AmountPlayerStats]{}; // Points stat doesn't have an "upgrade cost"
 utils::Texture g_PointsTexture{};
@@ -95,6 +113,9 @@ float g_SpawnTimer{};
 bool g_isAllowedToSpawn{ false };
 bool* g_pCurrentSpawnedEnemies{ nullptr };
 
+int g_AmountSpecialEnemies{};
+int g_SpecialEnemies[g_MaxSpecialEnemies]{};
+float g_CooldownsSpecialEnemies[g_MaxSpecialEnemies]{};
 
 Point2f g_MousePosition{};
 
