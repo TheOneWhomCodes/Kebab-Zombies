@@ -90,6 +90,13 @@ void UpgradePlayerDamage();
 void UpgradePlayerSpeed();
 void UpgradePlayerBulletSize();
 
+void PressedUpgradeButton();
+void UpgradePlayerStat(int statIndex);
+
+void AddBossEnemy(int enemyIndex, std::string& bossName);
+void RemoveBossTag(EnemyTypes& givenType);
+
+
 
 //------------------------------------------ UI FUNCTIONS
 void LoadUpgradeTextures();
@@ -107,7 +114,8 @@ void DrawBullets();
 void DrawPlayerHealth();
 void DisplayWave();
 void DisplayStatScreen();
-void DisplayUpgradeButtons();
+void DisplayPoints();
+void DisplayBossBars();
 
 
 // CLEANUP FUNCTIONS
@@ -115,7 +123,9 @@ void CleanupData();
 void CleanupEnemyData();
 void DeleteMapTextures();
 void DeleteWaveDisplay();
+void DeletePointsDisplay();
 void DeleteUpgradeTextures();
+void ResetBossEnemies();
 
 // COLLISION
 void Collisions();
@@ -125,7 +135,6 @@ void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2);
 void SolveEnemyCollisions(Player& player, Enemy& enemy);
 void WallCollisions();
 void SolveWallCollisions(Point2f& pos, float radius);
-
 void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter);
 
 
