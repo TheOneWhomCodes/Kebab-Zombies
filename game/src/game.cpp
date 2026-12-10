@@ -94,7 +94,6 @@ void OnKeyDownEvent(SDL_Keycode key)
 	{
 		UpgradePlayerSpeed();
 	}
-}
 	if (key == SDLK_g)
 	{
 		//Godmode toggle
@@ -593,15 +592,13 @@ void SpawnEnemies()
 void DamageEnemy(Enemy& enemy, float damage)
 {
 	//include defense
-	float newHealth{ g_pCurrentLoadedEnemies[enemyIndex].health - damage };
+	float newHealth{ enemy.health - damage };
 	if (newHealth <= 0)
 	{
 		newHealth = 0.f;
-		const int pointsToAward{g_pCurrentLoadedEnemies[enemyIndex].worthPoints};
+		const int pointsToAward{ enemy.worthPoints};
 		AwardPlayerPoints(pointsToAward);
 	}
-	g_pCurrentLoadedEnemies[enemyIndex].health -= damage;
-	IndicateDamagedEnemy(enemyIndex);
 
 	enemy.health -= damage;
 	IndicateDamagedEnemy(enemy);
@@ -805,16 +802,16 @@ void ProcessBulletsLifetime(float elapsedSec)
 	}
 	g_IsBulletFired = foundBulletFired;
 }
-
-bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
-{
-	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
-	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
-
-	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
-	const float bulletHitbox{ g_Bullets[bulletIndex].size };
-	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
-} 
+//
+//bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
+//{
+//	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
+//	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
+//
+//	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
+//	const float bulletHitbox{ g_Bullets[bulletIndex].size };
+//	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
+//} 
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
 void AwardPlayerPoints(int points)
