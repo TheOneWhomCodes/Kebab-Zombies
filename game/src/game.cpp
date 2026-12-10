@@ -802,16 +802,6 @@ void ProcessBulletsLifetime(float elapsedSec)
 	}
 	g_IsBulletFired = foundBulletFired;
 }
-//
-//bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
-//{
-//	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
-//	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
-//
-//	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
-//	const float bulletHitbox{ g_Bullets[bulletIndex].size };
-//	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
-//} 
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
 void AwardPlayerPoints(int points)
