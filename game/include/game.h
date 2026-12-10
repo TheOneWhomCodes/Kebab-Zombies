@@ -51,8 +51,12 @@ void CreateSpawnpoints();
 bool VerifySpawnpointIndex(int index, Point2f& position);
 void LoadMapTextures();
 
+
+
+
 //------------------------------------------ CORE GAME FUNCTIONS
 void IsWaveCleared();
+void LoadWaveDisplay(const std::string& waveText);
 void LoadWave();
 int CreateEnemy(Enemy waveEnemyArray[], EnemyTypes givenType, int amountWanted, int startIndex = 0);
 Enemy GetEnemyData(const EnemyTypes& givenType);
@@ -80,20 +84,38 @@ void UpdateBullets(float elapsedSec);
 void ProcessBulletsLifetime(float elapsedSec);
 
 
+//------------------------------------------ GAMEPLAY FUNCTIONS
+void AwardPlayerPoints(int points);
+void UpgradePlayerDamage();
+void UpgradePlayerSpeed();
+void UpgradePlayerBulletSize();
 
+
+//------------------------------------------ UI FUNCTIONS
+void LoadUpgradeTextures();
+void LoadPointsStatTexture();
+void LoadDamageStatTexture();
+void LoadSpeedStatTexture();
+void LoadBulletSizeStatTexture();
 
 // DRAW FUNCTIONS
 void DrawMap();
 void DrawEnemies();
 void DrawPlayer();
 void DrawBullets();
+
 void DrawPlayerHealth();
+void DisplayWave();
+void DisplayStatScreen();
+void DisplayUpgradeButtons();
 
 
 // CLEANUP FUNCTIONS
 void CleanupData();
 void CleanupEnemyData();
 void DeleteMapTextures();
+void DeleteWaveDisplay();
+void DeleteUpgradeTextures();
 
 // COLLISION
 void Collisions();
@@ -111,5 +133,7 @@ void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter);
 void KillSomeone();
 void DrawPlayerDirection();
 void StatePlayerHealth();
+void StatePlayerPoints();
+void StatePlayerStats();
 
 #pragma endregion
