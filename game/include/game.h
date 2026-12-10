@@ -51,8 +51,12 @@ void CreateSpawnpoints();
 bool VerifySpawnpointIndex(int index, Point2f& position);
 void LoadMapTextures();
 
+
+
+
 //------------------------------------------ CORE GAME FUNCTIONS
 void IsWaveCleared();
+void LoadWaveDisplay(const std::string& waveText);
 void LoadWave();
 int CreateEnemy(Enemy waveEnemyArray[], EnemyTypes givenType, int amountWanted, int startIndex = 0);
 Enemy GetEnemyData(const EnemyTypes& givenType);
@@ -62,12 +66,11 @@ void UpdateEnemyDirections();
 void UpdateEnemyPositions(float elapsedSec);
 void ProcessCooldowns(float elapsedSec);
 void SpawnEnemies();
-void DamageEnemy(int enemyIndex, float damage);
-void IndicateDamagedEnemy(int enemyIndex);
 
-void CheckPlayerToEnemy();
-bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius);
 void DamagePlayer(float damage);
+
+void DamageEnemy(Enemy& enemy, float damage);
+void IndicateDamagedEnemy(Enemy& enemy);
 
 void AssignPlayerMovement();
 void RemovePlayerMovement(SDL_Keycode& pressedKey);
@@ -80,35 +83,57 @@ void RemoveBulletEntries();
 void UpdateBullets(float elapsedSec);
 void ProcessBulletsLifetime(float elapsedSec);
 
-void CheckBulletCollisions();
-bool CheckBulletToEnemy(int enemyIndex, int bulletIndex);
+
+//------------------------------------------ GAMEPLAY FUNCTIONS
+void AwardPlayerPoints(int points);
+void UpgradePlayerDamage();
+void UpgradePlayerSpeed();
+void UpgradePlayerBulletSize();
 
 
+//------------------------------------------ UI FUNCTIONS
+void LoadUpgradeTextures();
+void LoadPointsStatTexture();
+void LoadDamageStatTexture();
+void LoadSpeedStatTexture();
+void LoadBulletSizeStatTexture();
 
 // DRAW FUNCTIONS
 void DrawMap();
 void DrawEnemies();
 void DrawPlayer();
 void DrawBullets();
+
 void DrawPlayerHealth();
+void DisplayWave();
+void DisplayStatScreen();
+void DisplayUpgradeButtons();
 
 
 // CLEANUP FUNCTIONS
 void CleanupData();
 void CleanupEnemyData();
 void DeleteMapTextures();
+void DeleteWaveDisplay();
+void DeleteUpgradeTextures();
 
 // COLLISION
-bool IsEnemyInChunk(int enemyIndex, int chunk);
-void CheckCollisions();
-void CheckEnemyToEnemy(int checkCounter);
-void EjectEnemyCollision(int enemy1Index, int enemy2Index);
-void WallCollision();
+void Collisions();
+bool IsObjectInChunk(const Point2f& pos, float radius, int chunk);
+void CheckEnemyToEnemyCollisions(int pTempArray[], int enemiesToCheckCounter);
+void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2);
+void SolveEnemyCollisions(Player& player, Enemy& enemy);
+void WallCollisions();
+void SolveWallCollisions(Point2f& pos, float radius);
+
+void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter);
 
 
 // TEST FUNCTIONS
 void KillSomeone();
 void DrawPlayerDirection();
 void StatePlayerHealth();
+void StatePlayerPoints();
+void StatePlayerStats();
 
 #pragma endregion

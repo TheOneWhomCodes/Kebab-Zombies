@@ -19,6 +19,7 @@ struct Enemy // to add a property, add it in structs; Enemy, your type, datakeep
 	std::string enemyName{};
 	EnemyTypes identifier{};
 	Color4f color{};
+	int worthPoints{};
 	float maxHealth{};
 	float health{};
 	float speed{};
@@ -34,6 +35,7 @@ struct Zombie {
 	EnemyTypes identifier{ EnemyTypes::zombie };
 	Color4f color{ 0.180f, 0.800f, 0.443f, 1.f };
 	Rectf spriteSize{};
+	int worthPoints{ 5 };
 	float hitboxRadius{ 20.f };
 	float maxHealth{ 10.f };
 	float speed{ 40.f }; //40 og
@@ -44,6 +46,7 @@ struct SpeedyZombie {
 	EnemyTypes identifier{ EnemyTypes::speedyZombie };
 	Color4f color{ 0.05f, 0.12f, 0.35f, 1.f };
 	Rectf spriteSize{};
+	int worthPoints{ 3 };
 	float hitboxRadius{ 15.f };
 	float maxHealth{ 8.f };
 	float speed{ 80.f };
@@ -55,6 +58,7 @@ struct HeavyZombie
 	EnemyTypes identifier{ EnemyTypes::heavyZombie };
 	Color4f color{ 0.35f, 0.35f, 0.35f, 1.f };
 	Rectf spriteSize{};
+	int worthPoints{ 15 };
 	float hitboxRadius{ 30.f };
 	float maxHealth{ 30.f };
 	float speed{ 30.f };

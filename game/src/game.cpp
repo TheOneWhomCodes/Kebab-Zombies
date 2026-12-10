@@ -11,7 +11,6 @@ void Start()
 {
 	InitializeGame();
 	LoadWave();
-	
 }
 
 // Draw your game objects here.
@@ -26,13 +25,19 @@ void Draw()
 
 	DrawPlayerDirection();
 	DrawPlayerHealth();
+	DisplayWave();
+
+	if (g_InStatScreen)
+	{
+		DisplayStatScreen();
+	}
 }
 
 // Handle gameplay, movement and collisions here.
 void Update(float elapsedSec)
 {
 
-	if (g_GameLost || g_GameWon)
+	if (g_GameLost || g_GameWon || g_InStatScreen)
 	{
 		return;
 	}
@@ -42,7 +47,6 @@ void Update(float elapsedSec)
 	ProcessCooldowns(elapsedSec);
 
 	UpdateEnemyPositions(elapsedSec);
-	CheckPlayerToEnemy();
 	UpdatePlayerPosition(elapsedSec);
 	UpdateBullets(elapsedSec);
 
@@ -71,7 +75,29 @@ void OnKeyDownEvent(SDL_Keycode key)
 	}
 	else if (key == SDLK_t)
 	{
-		StatePlayerHealth();
+		StatePlayerPoints();
+		StatePlayerStats();
+	}
+	else if (key == SDLK_f)
+	{
+		g_InStatScreen = !g_InStatScreen;
+	}
+	else if (key == SDLK_UP)
+	{
+		UpgradePlayerDamage();
+	}
+	else if (key == SDLK_RIGHT)
+	{
+		UpgradePlayerBulletSize();
+	}
+	else if (key == SDLK_LEFT)
+	{
+		UpgradePlayerSpeed();
+	}
+	if (key == SDLK_g)
+	{
+		//Godmode toggle
+		g_GodMode = !g_GodMode;
 	}
 
 }
@@ -93,9 +119,15 @@ void OnMouseMotionEvent(const SDL_MouseMotionEvent& e)
 void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 {
 
+	if (g_InStatScreen)
+	{
+		return;
+	}
+
 	if (e.button == SDL_BUTTON_LEFT)
 	{
 		AddBulletEntry();
+		
 	}
 }
 
@@ -150,6 +182,7 @@ void InitializeGame()
 	CountTotalEnemiesPerWave(); //populates the TOTAL enemy amount per wave
 	LoadMapTextures();
 	CreateSpawnpoints();
+	LoadUpgradeTextures();
 }
 void InitializePlayer()
 {
@@ -261,6 +294,11 @@ void LoadMapTextures()
 //------------------------------------------ CORE GAME FUNCTIONS
 void IsWaveCleared()
 {
+
+	if (g_WaveEnded)
+	{
+		return;
+	}
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
 
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
@@ -276,22 +314,42 @@ void IsWaveCleared()
 	// make it trigger a victory, else thingy
 	if (!(nextWave >= g_MaxWaves))
 	{
+		const std::string waveMessage{ "The next wave is approaching.." };
+
 		std::cout << "Starting next wave; " << nextWave << " leaving behind wave: " << g_CurrentWave << "\n";
 		g_CurrentWave = nextWave;
-		LoadWave();
+		g_WaveEnded = true;
+		LoadWaveDisplay(waveMessage);
 	}
 	else
 	{
 		std::cout << "U won wooo \n";
+		g_GameWon = true;
 	}
+}
+void LoadWaveDisplay(const std::string& waveText)
+{
+
+	if (g_WaveDisplay.height != 0 || g_WaveDisplay.width != 0)
+	{
+		DeleteWaveDisplay();
+	}
+
+	const std::string fontPath{ "wave.ttf" };
+	const float fontSize{ 32.f };
+	const Color4f fontColor{ 1.f, 1.f, 1.f, 1.f };
+
+	utils::TextureFromString(waveText, fontPath, fontSize, fontColor, g_WaveDisplay);
 }
 void LoadWave()
 {
-	CleanupEnemyData();
-
-	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
+	//--------------------- LOAD CURRENT WAVE IN DISPLAY
+	const std::string waveMessage{ "Wave: " + std::to_string(g_CurrentWave + 1) };
+	LoadWaveDisplay(waveMessage);
 
 	//--------------------- LOAD ENEMY DATA
+	CleanupEnemyData();
+
 	g_TotalEnemiesCurrentWave = g_TotalEnemiesPerWave[g_CurrentWave];
 
 	g_pCurrentLoadedEnemies = new Enemy[g_TotalEnemiesCurrentWave]{};
@@ -348,6 +406,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_ZombieData.maxHealth;
 		data.maxHealth = g_ZombieData.maxHealth;
 		data.speed = g_ZombieData.speed;
+		data.worthPoints = g_ZombieData.worthPoints;
 		break;
 
 	case EnemyTypes::speedyZombie:
@@ -358,6 +417,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_SpeedyZombieData.maxHealth;
 		data.maxHealth = g_SpeedyZombieData.maxHealth;
 		data.speed = g_SpeedyZombieData.speed;
+		data.worthPoints = g_SpeedyZombieData.worthPoints;
 		break;
 	case EnemyTypes::heavyZombie:
 		data.enemyName = g_HeavyZombieData.name;
@@ -367,6 +427,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.health = g_HeavyZombieData.maxHealth;
 		data.maxHealth = g_HeavyZombieData.maxHealth;
 		data.speed = g_HeavyZombieData.speed;
+		data.worthPoints = g_HeavyZombieData.worthPoints;
 		break;
 
 	default:
@@ -412,7 +473,8 @@ void UpdateEnemyPositions(float elapsedSec)
 
 	for (int i{}; i < collisionSolves; ++i)
 	{
-		CheckCollisions();
+		Collisions();
+		WallCollisions();
 	}
 
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
@@ -434,7 +496,6 @@ void UpdateEnemyPositions(float elapsedSec)
 		const Vector2d direction{ g_pCurrentLoadedEnemies[idx].direction};
 		const float speed{ g_pCurrentLoadedEnemies[idx].speed };
 		
-
 		g_pCurrentLoadedEnemies[idx].position.x += direction.x * speed * elapsedSec;
 		g_pCurrentLoadedEnemies[idx].position.y += direction.y * speed * elapsedSec;
 	}
@@ -476,7 +537,7 @@ void ProcessCooldowns(float elapsedSec)
 	if (!g_IsAllowedToShoot)
 	{
 		const float updatedTimer{ g_ShootTimer + elapsedSec };
-		if (g_ShootTimer - updatedTimer < 0.0001f)
+		if (g_Player.firerate - updatedTimer < 0.0001f)
 		{
 			g_ShootTimer = 0.f;
 			g_IsAllowedToShoot = true;
@@ -484,6 +545,20 @@ void ProcessCooldowns(float elapsedSec)
 		else
 		{
 			g_ShootTimer = updatedTimer;
+		}
+	}
+	if (g_WaveEnded)
+	{
+		const float updatedTimer{ g_WaveTimer + elapsedSec };
+		if (g_WaveCooldown - updatedTimer < 0.0001f)
+		{
+			g_WaveTimer = 0.f;
+			g_WaveEnded = false;
+			LoadWave();
+		}
+		else
+		{
+			g_WaveTimer = updatedTimer;
 		}
 	}
 }
@@ -514,57 +589,32 @@ void SpawnEnemies()
 	g_NextBatchIndex = startBatchIndex + g_BatchAmount;
 	g_isAllowedToSpawn = false;
 }
-void DamageEnemy(int enemyIndex, float damage)
+void DamageEnemy(Enemy& enemy, float damage)
 {
 	//include defense
-	g_pCurrentLoadedEnemies[enemyIndex].health -= damage;
-	IndicateDamagedEnemy(enemyIndex);
+	float newHealth{ enemy.health - damage };
+	if (newHealth <= 0)
+	{
+		newHealth = 0.f;
+		const int pointsToAward{ enemy.worthPoints};
+		AwardPlayerPoints(pointsToAward);
+	}
 
+	enemy.health -= damage;
+	IndicateDamagedEnemy(enemy);
 }
-void IndicateDamagedEnemy(int enemyIndex)
+void IndicateDamagedEnemy(Enemy& enemy)
 {
-	Color4f currentColor{ g_pCurrentLoadedEnemies[enemyIndex].color };
-	const float healthRatio{ g_pCurrentLoadedEnemies[enemyIndex].health / g_pCurrentLoadedEnemies[enemyIndex].maxHealth };
+	Color4f currentColor{ enemy.color };
+	const float healthRatio{ enemy.health / enemy.maxHealth };
 
-	
 	currentColor.r *= healthRatio;
 	currentColor.g *= healthRatio;
 	currentColor.b *= healthRatio;
-	g_pCurrentLoadedEnemies[enemyIndex].color = currentColor;
-
-
+	enemy.color = currentColor;
 }
 
-void CheckPlayerToEnemy()
-{
-	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
-	{
-		if (g_pCurrentSpawnedEnemies[enemyIndex] && g_pCurrentLoadedEnemies[enemyIndex].health > 0.001f)
-		{
-			const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
-			const float hitboxRadius{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius};
-			
-			const bool touchedPlayer{ DidEnemyTouchPlayer(enemyPosition, hitboxRadius) };
 
-			if (touchedPlayer)
-			{
-				const float damage{ g_pCurrentLoadedEnemies[enemyIndex].damage };
-				DamagePlayer(damage);
-			}
-
-		}
-	}
-}
-bool DidEnemyTouchPlayer(const Point2f& enemyPosition, float hitboxRadius )
-{
-	const float distance{ utils::GetDistance(g_Player.position, enemyPosition) };
-	if (distance < (hitboxRadius))
-	{
-		return true;
-	}
-
-	return false;
-}
 void DamagePlayer(float damage)
 {
 	if (!g_IsPlayerInvincible)
@@ -735,7 +785,6 @@ void UpdateBullets(float elapsedSec)
 		}
 	}
 
-	CheckBulletCollisions();
 }
 void ProcessBulletsLifetime(float elapsedSec)
 {
@@ -753,40 +802,177 @@ void ProcessBulletsLifetime(float elapsedSec)
 	}
 	g_IsBulletFired = foundBulletFired;
 }
+//
+//bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
+//{
+//	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
+//	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
+//
+//	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
+//	const float bulletHitbox{ g_Bullets[bulletIndex].size };
+//	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
+//} 
 
-void CheckBulletCollisions()
+//------------------------------------------ GAMEPLAY FUNCTIONS
+void AwardPlayerPoints(int points)
 {
-	for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
+	g_Player.points += points;
+	LoadPointsStatTexture();
+}
+void UpgradePlayerDamage()
+{
+	if ((g_Player.points < g_CurrentPrices.damage) || (g_Levels.damage >= g_MaxLevels.damage))
 	{
-		if (g_pCurrentSpawnedEnemies[enemyIndex] && g_pCurrentLoadedEnemies[enemyIndex].health > 0.0001f)
-		{
-			for (int bulletIndex{}; bulletIndex < g_MaxBulletsOnScreen; ++bulletIndex)
-			{
-				if (g_BulletLifetimes[bulletIndex] > 0.001f)
-				{
-					const bool didCollide{ CheckBulletToEnemy(enemyIndex, bulletIndex) };
-					if (didCollide)
-					{
-						const float damage{ g_Bullets[bulletIndex].damage };
-						DamageEnemy(enemyIndex, damage);
-						g_BulletLifetimes[bulletIndex] = -1.f;
-
-					}
-				}
-			}
-		}
+		return;
 	}
 	
-}//optimize pls
-bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
-{
-	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
-	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
+	const float damageIncrease{ 5.f };
 
-	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
-	const float bulletHitbox{ g_Bullets[bulletIndex].size };
-	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
-} 
+	g_Player.points -= g_CurrentPrices.damage;
+	g_Player.bulletDamage += damageIncrease;
+	++g_Levels.damage;
+
+	const int newPrice{
+		g_BasePrices.damage + g_BasePrices.damage * (g_Levels.damage * g_Levels.damage / 10)
+	};
+
+	g_CurrentPrices.damage = newPrice;
+	
+	LoadDamageStatTexture();
+	LoadPointsStatTexture();
+}
+void UpgradePlayerSpeed()
+{
+	if (g_Player.points < g_CurrentPrices.speed || g_Levels.speed >= g_MaxLevels.speed)
+	{
+		return;
+	}
+	const float speedIncrease{ 15.f };
+
+	g_Player.points -= g_CurrentPrices.speed;
+	g_Player.speed += speedIncrease;
+	++g_Levels.speed;
+
+	const int newPrice{
+		g_BasePrices.speed + g_BasePrices.speed * (g_Levels.speed * g_Levels.speed / 10)
+	};
+
+	g_CurrentPrices.speed = newPrice;
+	LoadSpeedStatTexture();
+	LoadPointsStatTexture();
+}
+void UpgradePlayerBulletSize()
+{
+	if (g_Player.points < g_CurrentPrices.bulletSize || g_Levels.bulletSize >= g_MaxLevels.bulletSize)
+	{
+		return;
+	}
+	const float bulletSizeIncrease{ 3.f };
+
+	g_Player.points -= g_CurrentPrices.bulletSize;
+	g_Player.bulletSize += bulletSizeIncrease;
+	++g_Levels.bulletSize;
+
+	const int newPrice{
+		g_BasePrices.bulletSize + g_BasePrices.bulletSize * (g_Levels.bulletSize * g_Levels.bulletSize / 10)
+	};
+
+	g_CurrentPrices.bulletSize = newPrice;
+	LoadBulletSizeStatTexture();
+	LoadPointsStatTexture();
+}
+
+//------------------------------------------ UI FUNCTIONS
+void LoadUpgradeTextures()
+{
+
+	//const std::string filePath{ "upgradeButton.png" };
+
+	//for (int idx{}; idx < (g_AmountPlayerStats - 1); ++idx)
+	//{
+	//	utils::TextureFromFile(filePath, g_UpgradeButtons[idx]);
+	//}
+
+	LoadPointsStatTexture();
+	LoadDamageStatTexture();
+	LoadSpeedStatTexture();
+	LoadBulletSizeStatTexture();
+}
+void LoadPointsStatTexture()
+{
+	const std::string fontName{ "wave.ttf" };
+	const float fontSize{ 30.f };
+	const Color4f pointsColor{ 0.5f, 0.6f, 0.f, 1.f };
+
+	if (g_Stats[0].width != 0) // If the first guy got data, then all them do, SCRAMM
+	{
+		utils::DeleteTexture(g_Stats[0]);
+	}
+
+	const std::string pointsMessage{ "Points: " + std::to_string(static_cast<int>(g_Player.points)) };
+	utils::TextureFromString(pointsMessage, fontName, fontSize, pointsColor, g_Stats[0]);
+
+}
+void LoadDamageStatTexture()
+{
+	const float fontSize{ 30.f };
+
+	const Color4f damageColor{ 0.8f, 0.f, 0.f, 1.f };
+	const Color4f priceColor{ 0.13f, 0.55f, 0.34f, 1.f };
+
+	std::string damageMessage{ };
+	std::string priceMessage{ };
+	if (g_Stats[1].width != 0) 
+	{
+		utils::DeleteTexture(g_Stats[1]);
+	}
+	damageMessage += "LVL " + std::to_string(static_cast<int>(g_Levels.damage));
+	damageMessage += " Damage: " + std::to_string(static_cast<int>(g_Player.bulletDamage));
+	priceMessage = "Cost: " + std::to_string(g_CurrentPrices.damage);
+
+	utils::TextureFromString(damageMessage, g_StatsFont, fontSize, damageColor, g_Stats[1]);
+	utils::TextureFromString(priceMessage, g_StatsFont, fontSize, priceColor, g_UpgradeCosts[0]);
+}
+void LoadSpeedStatTexture()
+{
+	const float fontSize{ 30.f };
+
+	const Color4f speedColor{ 0.f, 0.f, 0.7f, 1.f };
+	const Color4f priceColor{ 0.13f, 0.55f, 0.34f, 1.f };
+
+	std::string speedMessage{};
+	std::string priceMessage{};
+	if (g_Stats[2].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[2]);
+	}
+	speedMessage += "LVL " + std::to_string(static_cast<int>(g_Levels.speed));
+	speedMessage += " Speed: " + std::to_string(static_cast<int>(g_Player.speed));
+	priceMessage = "Cost: " + std::to_string(g_CurrentPrices.speed);
+
+	utils::TextureFromString(speedMessage, g_StatsFont, fontSize, speedColor, g_Stats[2]);
+	utils::TextureFromString(priceMessage, g_StatsFont, fontSize, priceColor, g_UpgradeCosts[1]);
+}
+void LoadBulletSizeStatTexture()
+{
+	const float fontSize{ 30.f };
+
+	const Color4f bulletSizeColor{ 0.8f, 0.4f, 0.f, 1.f };
+	const Color4f priceColor{ 0.13f, 0.55f, 0.34f, 1.f };
+
+	std::string bulletSizeMessage{};
+	std::string priceMessage{};
+	if (g_Stats[3].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[3]);
+	}
+	bulletSizeMessage += "LVL " + std::to_string(static_cast<int>(g_Levels.bulletSize));
+	bulletSizeMessage += " Bullet Size: " + std::to_string(static_cast<int>(g_Player.bulletSize));
+	priceMessage = "Cost: " + std::to_string(g_CurrentPrices.bulletSize);
+
+	utils::TextureFromString(bulletSizeMessage, g_StatsFont, fontSize, bulletSizeColor, g_Stats[3]);
+	utils::TextureFromString(priceMessage, g_StatsFont, fontSize, priceColor, g_UpgradeCosts[2]);
+}
 
 
 //------------------------------------------ DRAW
@@ -923,12 +1109,42 @@ void DrawPlayerHealth()
 		outlineFatness
 	);
 
+}
+void DisplayWave()
+{
+	const Point2f drawPosition{
+		0.f,
+		g_WindowHeight * 0.01f
+	};
+	utils::DrawTexture(g_WaveDisplay, drawPosition);
+}
+void DisplayStatScreen()
+{
+	const float positionX{g_WindowWidth / 2};
+	const float positionY{ g_WindowHeight * 0.1f };
 
-	
+	const float pricePadding{ 20.f };
+	const float upgradeButtonSize{ 30.f };
 
-	
+	for (int idx{}; idx < g_AmountPlayerStats; ++idx)
+	{
+		Point2f drawPosition{
+			positionX - g_Stats[idx].width / 2,
+			positionY + g_Stats[idx].height * idx
+		};
+		utils::DrawTexture(g_Stats[idx], drawPosition);
+
+		if (idx != 0)
+		{
+
+			const int upgradeCostIndex{ idx - 1 }; // remember the points stat has no "upgrade cost"
+			drawPosition.x += g_Stats[idx].width + pricePadding;
+			utils::DrawTexture(g_UpgradeCosts[upgradeCostIndex], drawPosition);
+		}
+	}
 
 }
+
 
 
 
@@ -937,6 +1153,8 @@ void CleanupData()
 {
 	CleanupEnemyData();
 	DeleteMapTextures();
+	DeleteWaveDisplay();
+	DeleteUpgradeTextures();
 }
 void CleanupEnemyData()
 {
@@ -962,11 +1180,88 @@ void DeleteMapTextures()
 		utils::DeleteTexture(g_Map[idx]);
 	}
 }
-
-
+void DeleteWaveDisplay()
+{
+	utils::DeleteTexture(g_WaveDisplay);
+}
+void DeleteUpgradeTextures()
+{
+	for (int idx{}; idx < g_AmountPlayerStats; ++idx)
+	{
+		utils::DeleteTexture(g_Stats[idx]);
+		utils::DeleteTexture(g_UpgradeCosts[idx]);
+	}
+}
 
 //------------------------------------------ COLLISION
-void WallCollision()
+void Collisions()
+{
+	// go chunk by chunk and solve collision enemy to enemy
+	for (int chunk{}; chunk < g_CollisionChunks; ++chunk)
+	{
+		int enemiesToCheckCounter{};
+		int arrEnemiesToCheck[g_MaxEnemies]{};
+
+		// which enemy is in current chunk -> put enemy index in g_enemiesToCheck and add to counter(max)
+		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
+		{
+			const Enemy enemy{ g_pCurrentLoadedEnemies[enemyIndex] };
+
+			// check if enemy is spawned and alive
+			if (enemy.health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
+			{
+				// check if enemy is in chunk
+				if (IsObjectInChunk(enemy.position, enemy.hitboxRadius, chunk))
+				{
+					arrEnemiesToCheck[enemiesToCheckCounter] = enemyIndex;
+					++enemiesToCheckCounter;
+				}
+			}
+		}
+
+		// check if bullets are hitting enemies and reduce enemy health
+		SolveBulletCollisions(arrEnemiesToCheck, chunk, enemiesToCheckCounter);
+
+		// check if enemies in tempArray are colliding and solve
+		CheckEnemyToEnemyCollisions(arrEnemiesToCheck, enemiesToCheckCounter);
+
+		// if player is in this chunk, solve player-enemy collisions
+		if (IsObjectInChunk(g_Player.position, g_Player.hitboxRadius, chunk) && !g_GodMode)
+		{
+			for (int enemiesToCheckIdx{}; enemiesToCheckIdx < enemiesToCheckCounter; ++enemiesToCheckIdx)
+			{
+				const int enemyIdx{ arrEnemiesToCheck[enemiesToCheckIdx] };
+				Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
+
+				Player& player{ g_Player };
+
+				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
+				{
+					SolveEnemyCollisions(player, enemy);
+					DamagePlayer(enemy.damage);
+				}
+			}
+		}
+	}
+}
+void WallCollisions()
+{
+	
+	//Check every enemy if they're in a wall and solve
+	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
+	{
+		Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
+		
+		SolveWallCollisions(enemy.position, enemy.hitboxRadius);
+	}
+
+	//Check if player is in a wall and solve
+	if (!g_GodMode)
+	{
+		SolveWallCollisions(g_Player.position, g_Player.hitboxRadius);
+	}
+}
+void SolveWallCollisions(Point2f& pos, float radius)
 {
 	const float leftBorder{ (g_WindowWidth / g_GridCols) * g_WallThickness };
 	const float rightBorder{ g_WindowWidth - leftBorder };
@@ -974,36 +1269,24 @@ void WallCollision()
 	const float topBorder{ (g_WindowHeight / g_GridRows) * g_WallThickness };
 	const float bottomBorder{ g_WindowHeight - topBorder };
 
-	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
+	if (pos.x - radius < leftBorder) //check leftside to border
 	{
-
-		const Enemy enemy{ g_pCurrentLoadedEnemies[idx] };
-
-		float enemyLeft{ enemy.position.x - enemy.hitboxRadius };
-		float enemyRight{ enemy.position.x + enemy.hitboxRadius };
-		float enemyTop{ enemy.position.y - enemy.hitboxRadius };
-		float enemyBottom{ enemy.position.y + enemy.hitboxRadius };
-
-		if (enemyLeft < leftBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.x = leftBorder + enemy.hitboxRadius;
-		}
-		else if (enemyRight > rightBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.x = rightBorder - enemy.hitboxRadius;
-		}
-		if (enemyTop < topBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.y = topBorder + enemy.hitboxRadius;
-		}
-		else if (enemyBottom > bottomBorder)
-		{
-			g_pCurrentLoadedEnemies[idx].position.y = bottomBorder - enemy.hitboxRadius;
-		}
-
+		pos.x = leftBorder + radius;
+	}
+	else if (pos.x + radius > rightBorder) //check rightside to border
+	{
+		pos.x = rightBorder - radius;
+	}
+	if (pos.y - radius < topBorder)	//check top to border
+	{
+		pos.y = topBorder + radius;
+	}
+	else if (pos.y + radius > bottomBorder) //check bottom to border
+	{
+		pos.y = bottomBorder - radius;
 	}
 }
-bool IsEnemyInChunk(int enemyIndex, int chunk)
+bool IsObjectInChunk(const Point2f& pos, float radius, int chunk)
 {
 	const int chunkRow{ chunk % g_CollisionCols };
 	const int chunkCol{ chunk / g_CollisionRows };
@@ -1017,115 +1300,129 @@ bool IsEnemyInChunk(int enemyIndex, int chunk)
 		chunkRow * chunkHeight
 	};
 
-	const Enemy enemy{ g_pCurrentLoadedEnemies[enemyIndex] };
 
-	float enemyLeft{ enemy.position.x - enemy.hitboxRadius };
-	float enemyRight{ enemy.position.x + enemy.hitboxRadius };
-	float enemyTop{ enemy.position.y - enemy.hitboxRadius };
-	float enemyBottom{ enemy.position.y + enemy.hitboxRadius };
+	// Is object to left or to the right of chunk?
+	const bool isInChunkX{ 
+		pos.x - radius > (currentChunk.x + chunkWidth) || pos.x + radius < currentChunk.x };
 
-	// Is enemy to left or to the right of chunk?
-	const bool isInChunkX{ enemyLeft > (currentChunk.x + chunkWidth) || enemyRight < currentChunk.x };
+	// is object above or below chunk?
+	const bool isInChunkY{ 
+		pos.y - radius > (currentChunk.y + chunkHeight) || pos.y + radius < currentChunk.y };
 
-	// is enemy above or below chunk?
-	const bool isInChunkY{ enemyTop > (currentChunk.y + chunkHeight) || enemyBottom < currentChunk.y };
-
-	// not to the left or right and not above or below? return true (is in chunk)
+	// not to the left or right? and not above or below? return true (object is in chunk)
 	return (!isInChunkX && !isInChunkY);
 
 }
-void CheckCollisions()
-{
-	// go chunk by chunk and solve collision enemy to enemy
-	for (int chunk{}; chunk < g_CollisionChunks; ++chunk)
-	{
-		int checkCounter{};
-		
-		// which enemy is in current chunk -> put enemy index in g_enemiesToCheck and add to counter(max)
-		for (int enemyIndex{}; enemyIndex < g_TotalEnemiesCurrentWave; ++enemyIndex)
-		{
-			// check if enemy is spawned and alive
-			if (g_pCurrentLoadedEnemies[enemyIndex].health > 0 && g_pCurrentSpawnedEnemies[enemyIndex])
-			{
-
-				// check if enemy is in chunk
-				if (IsEnemyInChunk(enemyIndex, chunk))
-				{
-					g_EnemiesToCheck[checkCounter] = enemyIndex;
-					++checkCounter;
-				}
-			}
-		}
-
-		// check if enemies in g_enemiesToCheck are colliding and solve
-		CheckEnemyToEnemy(checkCounter);
-	}
-	
-	WallCollision();
-
-}
-void CheckEnemyToEnemy(int checkCounter)
+void CheckEnemyToEnemyCollisions(int pTempArray[], int checkCounter)
 {
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave] };
 
+	//loop through enemies one by one
 	for (int enemyToCheckIndex1{}; enemyToCheckIndex1 < checkCounter; ++enemyToCheckIndex1)
 	{
+		//loop through enemies to compare to enemy1
 		for (int enemyToCheckIndex2{}; enemyToCheckIndex2 < checkCounter; ++enemyToCheckIndex2)
 		{
+			//check to see if they are not the same enemy
 			if (enemyToCheckIndex1 != enemyToCheckIndex2)
 			{
-				const int enemy1Index{ g_EnemiesToCheck[enemyToCheckIndex1] };
-				const int enemy2Index{ g_EnemiesToCheck[enemyToCheckIndex2] }; //pls ignore the DISGUSTING names, thanks pookie pie
+				const int enemy1Index{ pTempArray[enemyToCheckIndex1] };
+				const int enemy2Index{ pTempArray[enemyToCheckIndex2] };
 
-				const Point2f enemy1Pos{ g_pCurrentLoadedEnemies[enemy1Index].position };
-				const Point2f enemy2Pos{ g_pCurrentLoadedEnemies[enemy2Index].position };
+				Enemy& enemy1{ g_pCurrentLoadedEnemies[enemy1Index] };
+				Enemy& enemy2{ g_pCurrentLoadedEnemies[enemy2Index] };
 
-				const float enemy1Radius{ g_pCurrentLoadedEnemies[enemy1Index].hitboxRadius };
-				const float enemy2Radius{ g_pCurrentLoadedEnemies[enemy2Index].hitboxRadius };
-
-				const bool areObjectsOverlapping{ AreEllipsesOverlapping(enemy1Pos,enemy1Radius, enemy2Pos, enemy2Radius) };
-
-				if (areObjectsOverlapping)
+				// Are enemies Alive?
+				if (!(enemy1.health < 0.001f || enemy2.health < 0.001f))
 				{
-					EjectEnemyCollision(enemy1Index, enemy2Index);
+					//Check if hitboxes are overlapping
+					if (AreEllipsesOverlapping(enemy1.position, enemy1.hitboxRadius, enemy2.position, enemy2.hitboxRadius))
+					{
+						//Solve by seperating enemies
+						SolveEnemyCollisions(enemy1, enemy2);
+					}
 				}
 			}
 		}
 
 	}
 }
-void EjectEnemyCollision(int enemy1Index, int enemy2Index)
+void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2)
 {
-	const Point2f enemy1Pos{ g_pCurrentLoadedEnemies[enemy1Index].position };
-	Point2f enemy2Pos{ g_pCurrentLoadedEnemies[enemy2Index].position };
+	//Sum of the radius of both enemies (this is how far apart enemies must be from each other)
+	const float sumRadii{ enemy1.hitboxRadius + enemy2.hitboxRadius };
 
-	const float enemy1Radius{ g_pCurrentLoadedEnemies[enemy1Index].hitboxRadius };
-	const float enemy2Radius{ g_pCurrentLoadedEnemies[enemy2Index].hitboxRadius };
-
-	const float sumRadii{ enemy1Radius + enemy2Radius };
-
-	Vector2d vector{ enemy2Pos.x - enemy1Pos.x, enemy2Pos.y - enemy1Pos.y };
+	//Vector from enemy1 to enemy2 - gives us 1 direction and length
+	Vector2d vector{ enemy2.position.x - enemy1.position.x, enemy2.position.y - enemy1.position.y };
 
 	float length{ sqrtf(vector.x * vector.x + vector.y * vector.y) };
 
-
+	//Normlize vector and subtract their current distance with the distand they must have
 	Vector2d newVector{ vector.x / length, vector.y / length };
-	const float newLength{ (sumRadii - GetDistance(enemy1Pos, enemy2Pos))  };
+	const float newLength{ (sumRadii - GetDistance(enemy1.position, enemy2.position)) / 2 };
 	newVector = Vector2d{ newVector.x * newLength, newVector.y * newLength };
 
-	//collisionCorrection
+	//Add vector to second enemy position
+	enemy2.position.x += newVector.x;
+	enemy2.position.y += newVector.y;
 
-	g_pCurrentLoadedEnemies[enemy2Index].position.x += newVector.x;
-	g_pCurrentLoadedEnemies[enemy2Index].position.y += newVector.y;
+	//Add opposite direction vector for first enemy
+	enemy1.position.x += -newVector.x;
+	enemy1.position.y += -newVector.y;
 
+}
+void SolveEnemyCollisions(Player& player, Enemy& enemy)
+{
+	const float sumRadii{ player.hitboxRadius + enemy.hitboxRadius };
 
-	newVector.x = -newVector.x;
-	newVector.y = -newVector.y;
+	Vector2d vector{ enemy.position.x - player.position.x, enemy.position.y - player.position.y };
 
-	g_pCurrentLoadedEnemies[enemy1Index].position.x += newVector.x;
-	g_pCurrentLoadedEnemies[enemy1Index].position.y += newVector.y;
+	float length{ sqrtf(vector.x * vector.x + vector.y * vector.y) };
 
+	Vector2d newVector{ vector.x / length, vector.y / length };
+	const float newLength{ (sumRadii - GetDistance(player.position, enemy.position)) };
+	newVector = Vector2d{ newVector.x * newLength, newVector.y * newLength };
 
+	enemy.position.x += newVector.x;
+	enemy.position.y += newVector.y;
+}
+void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter)
+{
+	int bulletCounter{};
+	int arrBulletsInChunk[g_MaxBulletsOnScreen]{};
+
+	// Create Temporary Array with bullets in current chunk
+	for (int bulletsToCheckIdx{}; bulletsToCheckIdx < g_MaxBulletsOnScreen; ++bulletsToCheckIdx)
+	{
+		if (g_BulletLifetimes[bulletsToCheckIdx] > 0.001f)
+		{
+			Bullet bullet{ g_Bullets[bulletsToCheckIdx] };
+			if (IsObjectInChunk(bullet.position, bullet.size, chunk))
+			{
+				arrBulletsInChunk[bulletCounter] = bulletsToCheckIdx;
+				++bulletCounter;
+			}
+		}
+	}
+
+	// Check if bullets in current chunk collide with enemies in current chunk
+	for (int enemiesToCheckIdx{}; enemiesToCheckIdx < checkCounter; ++enemiesToCheckIdx)
+	{	
+		for (int bulletsToCheckIdx{}; bulletsToCheckIdx < bulletCounter; ++bulletsToCheckIdx)
+		{
+			const int enemyIdx{ tempArray[enemiesToCheckIdx] };
+			Enemy& enemy{ g_pCurrentLoadedEnemies[enemyIdx] };
+
+			const int bulletIdx{ arrBulletsInChunk[bulletsToCheckIdx] };
+			Bullet& bullet{ g_Bullets[bulletIdx] };
+
+			if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, bullet.position, bullet.size))
+			{
+				DamageEnemy(enemy, bullet.damage);
+				g_BulletLifetimes[bulletIdx] = -1.f;
+			}
+		}
+	}
 }
  
 //------------------------------------------ TEST 
@@ -1166,5 +1463,15 @@ void StatePlayerHealth()
 {
 	std::cout << "Player health rn is: " << g_Player.health << "\n";
 };
+void StatePlayerPoints()
+{
+	std::cout << "Player points rn is: " << g_Player.points << "\n";
+};
+void StatePlayerStats()
+{
+	std::cout << "Damage: " << g_Player.bulletDamage << " lvl:" << g_Levels.damage << "\n";
+	std::cout << "Speed: " << g_Player.speed << " lvl:" << g_Levels.speed << "\n";
+	std::cout << "Bullet Size: " << g_Player.bulletSize << " lvl:" << g_Levels.bulletSize << "\n";
+}
 
 #pragma endregion
