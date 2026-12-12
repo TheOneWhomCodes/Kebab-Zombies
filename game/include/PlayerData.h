@@ -3,7 +3,7 @@
 struct Player
 {
 	Color4f color{ 1.f, 0.4f, 0.7f, 1.f };
-	int points{};
+	int points{10000};
 	float bulletDamage{ 8.f };
 	float thornsDamage{};
 	float defense{}; // In percent
@@ -62,5 +62,6 @@ struct Bullet
 	float size{};
 	Point2f position{};
 	Vector2d movementDirection{};
+	utils::Texture texture{};
 };
 

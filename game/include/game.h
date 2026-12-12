@@ -141,6 +141,7 @@ void DisplayBossBars();
 void CleanupData();
 void CleanupEnemyData();
 void DeletePlayerTexture();
+void DeleteBulletTexture();
 void DeleteMapTextures();
 void DeleteWaveDisplay();
 void DeletePointsDisplay();

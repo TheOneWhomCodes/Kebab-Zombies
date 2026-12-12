@@ -6,6 +6,7 @@ Player g_Player{};
 utils::Texture g_PlayerTexture{};
 float g_InvincibilityCooldown{ 0.5f };
 bool g_GodMode{};
+const bool g_ShowHitbox{ true };
 
 float g_BulletLifetime{ 3.f };
 const int g_MaxBulletsOnScreen{ 100 };
@@ -15,7 +16,7 @@ const Color4f g_PriceColor{ 0.13f, 0.55f, 0.34f, 1.f };
 const int g_FontSize{ 30 };
 
 const std::string g_BossFont{ "Oswald-Regular.ttf" };
-
+const std::string g_BulletTexturePath{ "bullet.png" };
 
 UpgradePrices g_BasePrices{}; //These are used as the reference base prices
 UpgradePrices g_CurrentPrices{}; // The actual required price

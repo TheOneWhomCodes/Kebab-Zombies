@@ -818,6 +818,11 @@ void AddBulletEntry()
 	newBullet.position = g_Player.position;
 	newBullet.movementDirection = g_Player.lookDirection;
 
+	if (!TextureFromFile(g_BulletTexturePath, newBullet.texture))
+	{
+		std::cout << "Error loading texture: " << g_BulletTexturePath << "\n";
+	}
+
 	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
 	++g_BulletsOnScreen;
 }
@@ -1690,7 +1695,7 @@ void DrawMap() {
 	//	}
 	//}
 
-	//DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
+	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
 }
 void DrawPlayer()
 {
@@ -1732,14 +1737,27 @@ void DrawBullets()
 	{
 		if (g_BulletLifetimes[currentBulletIndex] > 0.001f)
 		{
-			const Point2f bulletPosition{ g_Bullets[currentBulletIndex].position };
-			const float bulletSize{ g_Bullets[currentBulletIndex].size };
+			const Bullet& bullet{ g_Bullets[currentBulletIndex] };
 
-			FillEllipse(
-				bulletPosition,
-				bulletSize,
-				bulletSize
-			);
+			const float angleAdjustment{ -g_Pi / 2 };
+			
+			const RotRectf bulletRect
+			{
+				bullet.position,
+				bullet.size * 10,
+				bullet.size * 10,
+				atan2f(bullet.movementDirection.y, bullet.movementDirection.x) + angleAdjustment
+			};
+
+			if (g_ShowHitbox)
+			{
+				DrawRotatingTexture(bullet.texture, bulletRect);
+				DrawEllipse(
+					bullet.position,
+					bullet.size,
+					bullet.size
+				);
+			}
 		}
 	}
 }
@@ -1941,6 +1959,13 @@ void CleanupEnemyData()
 void DeletePlayerTexture()
 {
 	utils::DeleteTexture(g_PlayerTexture);
+}
+void DeleteBulletTexture()
+{
+	for (int idx{}; idx < g_MaxBulletsOnScreen; ++idx)
+	{
+		utils::DeleteTexture(g_Bullets[idx].texture);
+	}
 }
 void DeleteMapTextures() 
 {
