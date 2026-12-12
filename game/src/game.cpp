@@ -263,32 +263,39 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 }
 void LoadMapTextures()
 {
-	const int collThreshold{ g_WallThickness };
-	const int rowThreshold{ g_WallThickness };
+	//const int collThreshold{ g_WallThickness };
+	//const int rowThreshold{ g_WallThickness };
 
-	const int mirrorColThreshold{ g_GridCols - collThreshold };
-	const int mirrorRowThreshold{ g_GridRows - rowThreshold };
-	// how many tiles need to pass before you start drawing sand
-	
-	for (int row{}; row < g_GridRows; ++row)
+	//const int mirrorColThreshold{ g_GridCols - collThreshold };
+	//const int mirrorRowThreshold{ g_GridRows - rowThreshold };
+	//// how many tiles need to pass before you start drawing sand
+	//
+	//for (int row{}; row < g_GridRows; ++row)
+	//{
+	//	for (int col{}; col < g_GridCols; ++col)
+	//	{
+	//		const int index{ (row * g_GridCols) + col };
+
+	//		std::string filePath{ "sandy.jpg" };
+	//		if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
+	//		{
+	//			filePath = "wall.jpg";
+	//		}
+
+	//		const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
+	//		if (!loaded)
+	//		{
+	//			std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
+	//		}
+
+	//	}
+	//}
+
+	const std::string path{ "map-v1.png" };
+	const bool mapLoaded{ utils::TextureFromFile(path, g_BackgroundTexture) };
+	if (!mapLoaded)
 	{
-		for (int col{}; col < g_GridCols; ++col)
-		{
-			const int index{ (row * g_GridCols) + col };
-
-			std::string filePath{ "sandy.jpg" };
-			if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
-			{
-				filePath = "wall.jpg";
-			}
-
-			const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
-			if (!loaded)
-			{
-				std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
-			}
-
-		}
+		std::cout << "Failed to load texture: " << path << "\n";
 	}
 
 }
@@ -999,24 +1006,26 @@ void DrawEnemies()
 }
 void DrawMap() {
 
-	const float tileWidth{ g_WindowWidth / g_GridCols };
-	const float tileHeight{ g_WindowHeight / g_GridRows };
+	//const float tileWidth{ g_WindowWidth / g_GridCols };
+	//const float tileHeight{ g_WindowHeight / g_GridRows };
 
-	for (int row{}; row < g_GridRows; ++row)
-	{
-		for (int col{}; col < g_GridCols; ++col)
-		{
-			Rectf destinationRect{
-				col * tileWidth,
-				row * tileHeight,
-				tileWidth,
-				tileHeight
-			};
-			const int index{ (row * g_GridCols) + col };
-			utils::DrawTexture(g_Map[index], destinationRect);
+	//for (int row{}; row < g_GridRows; ++row)
+	//{
+	//	for (int col{}; col < g_GridCols; ++col)
+	//	{
+	//		Rectf destinationRect{
+	//			col * tileWidth,
+	//			row * tileHeight,
+	//			tileWidth,
+	//			tileHeight
+	//		};
+	//		const int index{ (row * g_GridCols) + col };
+	//		utils::DrawTexture(g_Map[index], destinationRect);
 
-		}
-	}
+	//	}
+	//}
+
+	//DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
 }
 void DrawPlayer()
 {
@@ -1185,10 +1194,12 @@ void DeletePlayerTexture()
 }
 void DeleteMapTextures() 
 {
-	for (int idx{}; idx < g_GridTiles; ++idx)
-	{
-		utils::DeleteTexture(g_Map[idx]);
-	}
+	//for (int idx{}; idx < g_GridTiles; ++idx)
+	//{
+	//	utils::DeleteTexture(g_Map[idx]);
+	//}
+
+	DeleteTexture(g_BackgroundTexture);
 }
 void DeleteWaveDisplay()
 {

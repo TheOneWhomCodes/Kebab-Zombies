@@ -58,6 +58,8 @@ const int g_GridTiles{ g_GridCols * g_GridRows };
 const int g_WallThickness{ 1 }; //Index size,   wallColIndex{ 1 };, wallRowIndex{ 1 };
 utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 
+utils::Texture g_BackgroundTexture{};
+
 //const Point2f g_StatScreenDimensions{ 200.f, 400.f };
 const int g_AmountPlayerStats{ 4 };
 utils::Texture g_Stats[g_AmountPlayerStats]{};
