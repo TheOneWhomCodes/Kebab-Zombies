@@ -474,6 +474,19 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.worthPoints = g_ChunkyZombieData.worthPoints;
 		data.isBoss = g_ChunkyZombieData.isBoss;
 		break;
+
+	case EnemyTypes::speedyChunkyZombie:
+		data.enemyName = g_SpeedyChunkyZombieData.name;
+		data.identifier = g_SpeedyChunkyZombieData.identifier;
+		data.hitboxRadius = g_SpeedyChunkyZombieData.hitboxRadius;
+		data.color = g_SpeedyChunkyZombieData.color;
+		data.damage = g_SpeedyChunkyZombieData.damage;
+		data.health = g_SpeedyChunkyZombieData.maxHealth;
+		data.maxHealth = g_SpeedyChunkyZombieData.maxHealth;
+		data.speed = g_SpeedyChunkyZombieData.speed;
+		data.worthPoints = g_SpeedyChunkyZombieData.worthPoints;
+		data.isBoss = g_SpeedyChunkyZombieData.isBoss;
+		break;
 	case EnemyTypes::enragedZombie:
 		data.enemyName = g_EnragedZombieData.name;
 		data.identifier = g_EnragedZombieData.identifier;
@@ -648,6 +661,20 @@ void ProcessCooldowns(float elapsedSec)
 			g_ShootTimer = updatedTimer;
 		}
 	}
+	if (g_CanPlayerRegen)
+	{
+		const float updatedTimer{ g_RegenTimer + elapsedSec };
+		if (g_RegenerationCooldown - updatedTimer < 0.0001f)
+		{
+			g_RegenTimer = 0.f;
+			HealPlayer(g_Player.regeneration);
+		}
+		else
+		{
+			g_RegenTimer = updatedTimer;
+		}
+	}
+
 	if (g_WaveEnded)
 	{
 		const float updatedTimer{ g_WaveTimer + elapsedSec };
@@ -699,7 +726,6 @@ void DamageEnemy(Enemy& enemy, float damage)
 		newHealth = 0.f;
 		const int pointsToAward{ enemy.worthPoints};
 		AwardPlayerPoints(pointsToAward);
-		HealPlayer(g_Player.lifesteal);
 	}
 
 	enemy.health -= damage;
@@ -972,34 +998,38 @@ void UpgradePlayerDamage()
 	LoadDamageStatTexture();
 	LoadPointsStatTexture();
 }
-void UpgradePlayerLifesteal()
+void UpgradePlayerRegeneration()
 {
-	const int basePrice{ g_BasePrices.lifesteal };
-	const int currentPrice{ g_CurrentPrices.lifesteal };
+	const int basePrice{ g_BasePrices.regeneration };
+	const int currentPrice{ g_CurrentPrices.regeneration };
 
-	const int currentLevel{ g_Levels.lifesteal };
-	const int maxLevel{ g_MaxLevels.lifesteal };
+	const int currentLevel{ g_Levels.regeneration };
+	const int maxLevel{ g_MaxLevels.regeneration };
 
 	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
 	{
 		return;
 	}
 
+	if (currentLevel == 0)
+	{
+		g_CanPlayerRegen = true;
+	}
 
-	const float lifestealIncrease{ 2.f };
+	const float regenIncrease{ 1.f };
 
 	g_Player.points -= currentPrice;
-	g_Player.lifesteal += lifestealIncrease;
-	++g_Levels.lifesteal;
+	g_Player.regeneration += regenIncrease;
+	++g_Levels.regeneration;
 
 	
 	const int newPrice{
 	basePrice + (basePrice * (currentLevel * currentLevel) / 5)
 	};
 
-	g_CurrentPrices.lifesteal = newPrice;
+	g_CurrentPrices.regeneration = newPrice;
 
-	LoadLifestealStatTexture();
+	LoadRegenerationStatTexture();
 	LoadPointsStatTexture();
 
 }
@@ -1188,8 +1218,8 @@ void UpgradePlayerStat(int statIndex)
 	case StatOrder::damage:
 		UpgradePlayerDamage();
 		break;
-	case StatOrder::lifesteal:
-		UpgradePlayerLifesteal();
+	case StatOrder::regeneration:
+		UpgradePlayerRegeneration();
 		break;
 	case StatOrder::thorns:
 		UpgradePlayerThorns();
@@ -1245,8 +1275,8 @@ void RemoveBossTag(EnemyTypes& givenType)
 		g_ChunkyZombieData.isBoss = false;
 		break;
 
-	case EnemyTypes::enragedZombie:
-		g_ChunkyZombieData.isBoss = false;
+	case EnemyTypes::speedyChunkyZombie:
+		g_SpeedyChunkyZombieData.isBoss = false;
 		break;
 
 	default:
@@ -1283,18 +1313,24 @@ void ProcessSpecialEnemyCooldowns(float elapsedSec)
 		const int enemyIndex{ g_SpecialEnemies[idx] };
 		if (enemyIndex != -1)
 		{
-			if (g_CooldownsSpecialEnemies[idx] > 0.01f)
+			if (g_CooldownsSpecialEnemies[idx] > 0.0001f)
 			{
 				g_CooldownsSpecialEnemies[idx] -= elapsedSec;
 			}
 			else
-			{
-				const bool toggledAbility{ !g_pCurrentLoadedEnemies[enemyIndex].isUsingAbility };
-				g_pCurrentLoadedEnemies[enemyIndex].isUsingAbility = toggledAbility;
+			{	
+				Enemy& currentSpecialEnemy{ g_pCurrentLoadedEnemies[enemyIndex] };
+				bool isEnemySpawned{ g_pCurrentSpawnedEnemies[enemyIndex] };
+				if (isEnemySpawned)
+				{
+					const bool toggledAbility{ !currentSpecialEnemy.isUsingAbility };
+					currentSpecialEnemy.isUsingAbility = toggledAbility;
 
-				ActivateSpecialEnemyAbility(g_pCurrentLoadedEnemies[enemyIndex]);
-				g_CooldownsSpecialEnemies[idx] = g_SpecialEnemyCooldown;
+					ActivateSpecialEnemyAbility(currentSpecialEnemy);
+					g_CooldownsSpecialEnemies[idx] = g_SpecialEnemyCooldown;
 
+				}
+			
 			}
 			
 		}
@@ -1388,7 +1424,7 @@ void LoadUpgradeTextures()
 {
 	LoadPointsStatTexture();
 	LoadDamageStatTexture();
-	LoadLifestealStatTexture();
+	LoadRegenerationStatTexture();
 	LoadThornsStatTexture();
 	LoadDefenseStatTexture();
 	LoadSpeedStatTexture();
@@ -1437,22 +1473,22 @@ void LoadDamageStatTexture()
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, damageColor, g_Stats[textureIndex]);
 }
-void LoadLifestealStatTexture()
+void LoadRegenerationStatTexture()
 {
-	const Color4f lifestealColor{ 0.4f, 0.f, 0.f, 1.f };
+	const Color4f regenColor{ 0.4f, 0.f, 0.4f, 1.f };
 
-	const int currentLevel{ g_Levels.lifesteal };
-	const int maxLevel{ g_MaxLevels.lifesteal };
+	const int currentLevel{ g_Levels.regeneration };
+	const int maxLevel{ g_MaxLevels.regeneration };
 
 
-	const int currentPrice{ g_CurrentPrices.lifesteal };
-	const int statValue{ static_cast<int>(g_Player.lifesteal) };
+	const int currentPrice{ g_CurrentPrices.regeneration };
+	const int statValue{ static_cast<int>(g_Player.regeneration) };
 
 
 	std::string statMessage{};
 	std::string priceMessage{};
 
-	const int textureIndex{ static_cast<int>(StatOrder::lifesteal) };
+	const int textureIndex{ static_cast<int>(StatOrder::regeneration) };
 
 	statMessage.reserve(50);
 	if (g_Stats[textureIndex].width != 0)
@@ -1475,10 +1511,10 @@ void LoadLifestealStatTexture()
 	const std::string stat{ std::to_string(statValue) };
 
 	statMessage += "LVL " + level;
-	statMessage += " Lifesteal: " + stat;
+	statMessage += " Regeneration: " + stat;
 	
 
-	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, lifestealColor, g_Stats[textureIndex]);
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, regenColor, g_Stats[textureIndex]);
 
 }
 void LoadThornsStatTexture()
@@ -2095,6 +2131,7 @@ void ResetSpecialEnemies()
 	for (int idx{}; idx < g_MaxSpecialEnemies; ++idx)
 	{
 		g_SpecialEnemies[idx] = -1; //Makin' this invalid cause yuh
+		g_CooldownsSpecialEnemies[idx] = 0.f;
 	}
 	g_AmountSpecialEnemies = 0;
 }

@@ -3,14 +3,14 @@
 struct Player
 {
 	Color4f color{ 1.f, 0.4f, 0.7f, 1.f };
-	int points{};
+	int points{200};
 	float bulletDamage{ 8.f };
 	float thornsDamage{};
 	float defense{}; // In percent
 	float speed{ 120.f };
 	float bulletSize{ 10.f };
 	float firerate{ 0.4f };
-	float lifesteal{};
+	float regeneration{}; //GEDA
 	float maxHealth{ 100.f };
 	float health{ maxHealth };
 	float hitboxRadius{ 20.f };
@@ -24,7 +24,7 @@ struct Player
 enum class StatOrder
 {
 	damage,
-	lifesteal,
+	regeneration,
 	thorns,
 	defense,
 	speed,
@@ -36,7 +36,7 @@ enum class StatOrder
 struct UpgradePrices //base prices
 {
 	int damage{ 80 };
-	int lifesteal{ 200 };
+	int regeneration{ 200 };
 	int thorns{ 50 };
 	int defense{ 50 };
 	int speed{ 50 };
@@ -47,7 +47,7 @@ struct UpgradePrices //base prices
 struct UpgradeLevels
 {
 	int damage{};
-	int lifesteal{};
+	int regeneration{};
 	int thorns{};
 	int defense{};
 	int speed{};

@@ -15,6 +15,7 @@ float g_FlashPlayButtonCooldown{ 0.5f };
 
 Player g_Player{};
 float g_InvincibilityCooldown{ 0.5f };
+float g_RegenerationCooldown{ 1.5f };
 bool g_GodMode{};
 
 float g_BulletLifetime{ 3.f };
@@ -31,9 +32,9 @@ UpgradePrices g_BasePrices{}; //These are used as the reference base prices
 UpgradePrices g_CurrentPrices{}; // The actual required price
 
 UpgradeLevels g_Levels{};
-UpgradeLevels g_MaxLevels{ //Damage, lifeSteal, thorns, Defense, Speed, Firerate, bulletsize
+UpgradeLevels g_MaxLevels{ //Damage, Regeneration, thorns, Defense, Speed, Firerate, bulletsize
 	10,
-	6,
+	4,
 	10,
 	7,
 	10,
@@ -46,6 +47,7 @@ SpeedyZombie g_SpeedyZombieData{};
 HeavyZombie g_HeavyZombieData{};
 
 ChunkyZombie g_ChunkyZombieData{};
+SpeedyChunkyZombie g_SpeedyChunkyZombieData{};
 EnragedZombie g_EnragedZombieData{};
 
 RusherZombie g_RusherZombieData{};
@@ -53,55 +55,55 @@ TankOneZombie g_TankOneZombieData{};
 TankTwoZombie g_TankTwoZombieData{};
 
 const int g_MaxEnemies{ 150 };
-const int g_MaxSpecialEnemies{ 10 };
+const int g_MaxSpecialEnemies{ 50 };
 const float g_SpecialEnemyCooldown{ 5.f };
 
 const int g_MaxWaves{ 30 };
-const float g_WaveCooldown{ 5.f };
+const float g_WaveCooldown{ 2.5f };
 
 int g_BatchAmount{ 1 }; // the logic for taking less than more ain't optimized!
 const float g_SpawnCooldown{ 0.1f };
 const int g_AmountEnemyTypes{ static_cast<int>(EnemyTypes::size) };
 
 int g_EnemyTypesPerWave[g_AmountEnemyTypes * g_MaxWaves]{
-// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
-	1, 1, 0, 0, 0, 0, 0, 0, //wave 1
-	3, 3, 0, 0, 0, 0, 0, 0,
-	5, 3, 1, 0, 0, 0, 0, 0,
-	7, 3, 1, 0, 0, 0, 0, 0,
+// Zombie, Speedy, Heavy, Chunky, Speedy Chunky, Enraged, Rusher, Tank I, Tank II
+	1, 1, 0, 0, 0, 0, 0, 0, 0, //wave 1
+	3, 3, 0, 0, 0, 0, 0, 0, 0,
+	5, 3, 1, 0, 0, 0, 0, 0, 0,
+	7, 3, 1, 0, 0, 0, 0, 0, 0,
 
-	0, 10, 2, 0, 0, 0, 0, 0,//wave 5
-	0, 0, 3, 0, 0, 0, 0, 0,
-	10, 20, 0, 0, 0, 0, 0, 0,
-	10, 10, 4, 0, 0, 0, 0, 0,
-	10, 10, 10, 0, 0, 0, 0, 0,
+	0, 10, 2, 0, 0, 0, 0, 0, 0,//wave 5
+	0, 0, 3, 0, 0, 0, 0, 0, 0,
+	10, 20, 0, 0, 0, 0, 0, 0, 0,
+	10, 10, 4, 0, 0, 0, 0, 0, 0,
+	10, 10, 10, 0, 0, 0, 0, 0, 0,
 
-	5, 5, 2, 1, 0, 0, 0, 0, // wave 10
-	0, 0, 20, 0, 0, 0, 0, 0,
-	10, 10, 5, 0, 0, 0, 0, 0,
-	0, 20, 20, 2, 0, 0, 0, 0,
-	10, 10, 30, 3, 0, 0, 0, 0,
+	5, 5, 2, 1, 0, 0, 0, 0, 0, // wave 10
+	0, 0, 20, 0, 0, 0, 0, 0, 0,
+	10, 10, 5, 0, 0, 0, 0, 0, 0,
+	8, 6, 20, 2, 0, 0, 0, 0, 0,
+	5, 3, 15, 3, 0, 0, 0, 0, 0,
 
-	0, 0, 0, 1, 3, 0, 0, 0, // wave 15
-	30, 30, 30, 0, 0, 0, 0, 0,
-	10, 50, 20, 5, 0, 0, 0, 0,
-	50, 20, 0, 0, 5, 0, 0, 0,
-	0, 0, 5, 10, 10, 0, 0, 0,
+	10, 0, 0, 0, 2, 0, 0, 0, 0, // wave 15
+	5, 5, 10, 1, 0, 0, 0, 0, 0,
+	30, 10, 5, 0, 0, 5, 0, 0, 0,
+	10, 10, 50, 0, 1, 0, 0, 0, 0,
+	0, 0, 0, 2, 0, 6, 0, 0, 0,
 
-	// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
-	0, 0, 15, 0, 3, 2, 1, 0, // wave 20
-	10, 10, 0, 20, 20, 0, 0, 0,
-	50, 100, 0, 0, 0, 0, 0, 0,
-	150, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 50, 2, 10, 3, 0, 0,
+	// Zombie, Speedy, Heavy, Chunky, Speedy Chunky, Enraged, Rusher, Tank I, Tank II
+	0, 0, 10, 1, 2, 0, 1, 0, 0, // wave 20
+	15, 15, 20, 1, 0, 0, 0, 0, 0,
+	20, 20, 0, 0, 2, 4, 0, 0, 0,
+	0, 15, 5, 1, 3, 3, 3, 0, 0,
+	10, 10, 0, 1, 1, 12, 0, 0, 0,
 
-	0, 0, 0, 0, 50, 2, 1, 0, // wave 25
-	0, 0, 0, 5, 25, 1, 0, 0,
-	0, 0, 0, 2, 10, 2, 1, 1,
-	0, 0, 0, 0, 100, 0, 0, 0,
-	0, 0, 100, 10, 0, 0, 0, 0,
+	0, 10, 0, 3, 0, 0, 0, 1, 0, // wave 25
+	20, 20, 0, 0, 0, 0, 2, 0, 0,
+	0, 0, 10, 2, 0, 10, 0, 1, 1,
+	0, 0, 5, 2, 5, 5, 0, 0, 0,
+	0, 25, 0, 2, 0, 15, 0, 0, 0,
 
-	0, 0, 0, 25, 0, 1, 1, 2,// wave 30
+	0, 0, 0, 10, 5, 5, 1, 1, 2,// wave 30
 
 
 };
@@ -159,6 +161,9 @@ float g_InvincibilityTimer{};
 
 bool g_IsAllowedToShoot{ true };
 float g_ShootTimer{};
+
+bool g_CanPlayerRegen{ false };
+float g_RegenTimer{};
 
 Bullet g_Bullets[g_MaxBulletsOnScreen]{};
 float g_BulletLifetimes[g_MaxBulletsOnScreen]{};

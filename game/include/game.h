@@ -92,7 +92,7 @@ void ProcessContinuousLeftMouse();
 
 void AwardPlayerPoints(int points);
 void UpgradePlayerDamage();
-void UpgradePlayerLifesteal();
+void UpgradePlayerRegeneration();
 void UpgradePlayerThorns();
 void UpgradePlayerDefense();
 void UpgradePlayerSpeed();
@@ -121,7 +121,7 @@ void ProcessUiCooldowns(float elapsedSec);
 void LoadPointsStatTexture();
 void LoadUpgradeTextures();
 void LoadDamageStatTexture();
-void LoadLifestealStatTexture();
+void LoadRegenerationStatTexture();
 void LoadThornsStatTexture();
 void LoadDefenseStatTexture();
 void LoadSpeedStatTexture();
