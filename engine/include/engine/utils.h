@@ -141,6 +141,8 @@ namespace utils
 	/// </param>
 	void DrawTexture(const Texture& texture, const Rectf& dstRect, const Rectf& srcRect = {});
 
+	void DrawRotatingTexture(const Texture& texture, const RotRectf& dstRect, const Rectf& srcRect = {});
+
 	/// <summary>
 	/// Releases the memory used by a texture.
 	/// Call this once for every texture created with TextureFromFile or TextureFromString

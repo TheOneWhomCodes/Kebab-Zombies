@@ -188,6 +188,9 @@ void InitializePlayer()
 {
 	g_Player.position.x = g_WindowWidth / 2;
 	g_Player.position.y = g_WindowHeight / 2;
+
+	const std::string path{ "player.png" };
+	TextureFromFile(path, g_PlayerTexture);
 }
 void CountTotalEnemiesPerWave()
 {
@@ -1022,15 +1025,28 @@ void DrawPlayer()
 	{
 		return;
 	}
-	const float playerFatness{ 4.f };
 
-	SetColor(g_Player.color);
-	DrawEllipse(
+	const float textureScaler{ 2.f };
+
+	const RotRectf playerRect
+	{
 		g_Player.position,
-		g_Player.hitboxRadius,
-		g_Player.hitboxRadius,
-		playerFatness
-	);
+		g_Player.hitboxRadius * textureScaler,
+		g_Player.hitboxRadius * textureScaler,
+		atan2f(g_Player.lookDirection.y, g_Player.lookDirection.x) - g_Pi / 2
+	};
+
+	DrawRotatingTexture(g_PlayerTexture, playerRect);
+
+	//const float lineWidth{ 4.f };
+
+	//SetColor(g_Player.color);
+	//DrawEllipse(
+	//	g_Player.position,
+	//	g_Player.hitboxRadius,
+	//	g_Player.hitboxRadius,
+	//	lineWidth
+	//);
 }
 void DrawBullets()
 {
@@ -1162,6 +1178,10 @@ void CleanupEnemyData()
 		g_pCurrentSpawnedEnemies = nullptr;
 	}
 
+}
+void DeletePlayerTexture()
+{
+	utils::DeleteTexture(g_PlayerTexture);
 }
 void DeleteMapTextures() 
 {

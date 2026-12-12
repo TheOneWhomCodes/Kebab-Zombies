@@ -3,6 +3,7 @@
 
 //------------- CONFIG DATA
 Player g_Player{};
+utils::Texture g_PlayerTexture{};
 float g_InvincibilityCooldown{ 0.5f };
 bool g_GodMode{};
 
