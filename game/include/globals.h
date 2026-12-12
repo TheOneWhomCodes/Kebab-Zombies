@@ -1,7 +1,18 @@
 #pragma once
 
+enum class GameStates
+{
+	inStart,
+	resumed,
+	gameEnded,
+	checkingStats
+};
+
 
 //------------- CONFIG DATA
+GameStates g_GameState{ GameStates::inStart };
+float g_FlashPlayButtonCooldown{ 0.5f };
+
 Player g_Player{};
 float g_InvincibilityCooldown{ 0.5f };
 bool g_GodMode{};
@@ -106,7 +117,6 @@ const int g_GridTiles{ g_GridCols * g_GridRows };
 const int g_WallThickness{ 1 }; //Index size,   wallColIndex{ 1 };, wallRowIndex{ 1 };
 utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 
-//const Point2f g_StatScreenDimensions{ 200.f, 400.f };
 const int g_AmountPlayerStats{ static_cast<int>(StatOrder::size)};
 utils::Texture g_Stats[g_AmountPlayerStats]{};
 utils::Texture g_UpgradeCosts[g_AmountPlayerStats]{}; // Points stat doesn't have an "upgrade cost"
@@ -115,16 +125,14 @@ utils::Texture g_PointsTexture{};
 const int g_MaxSpawnpointsEnemies{ 20 };
 Point2f g_SpawnpointEnemies[g_MaxSpawnpointsEnemies]{};
 
-const int g_CollisionCols{ 4 }; //is this even used? :sob: - yes
+const int g_CollisionCols{ 4 }; //is this even used? :sob: - yes -> o okay thanks pookie pie
 const int g_CollisionRows{ 4 };
 const int g_CollisionChunks{ g_CollisionRows * g_CollisionCols };
 
 
 //------------- USABLE DATA
-bool g_GameLost{ false };
-bool g_GameWon{ false };
-
-bool g_InStatScreen{ false };
+//bool g_GameLost{ false };
+//bool g_GameWon{ false };
 
 int g_CurrentWave{};
 utils::Texture g_WaveDisplay{};
@@ -152,8 +160,6 @@ float g_InvincibilityTimer{};
 bool g_IsAllowedToShoot{ true };
 float g_ShootTimer{};
 
-
-
 Bullet g_Bullets[g_MaxBulletsOnScreen]{};
 float g_BulletLifetimes[g_MaxBulletsOnScreen]{};
 
@@ -164,5 +170,13 @@ int g_BossesSpawned{}; // Rename this variable to something better..
 const int g_MaxBossEnemies{ 4 };
 int g_BossEnemies[g_MaxBossEnemies]{};
 utils::Texture g_BossNameTextures[g_MaxBossEnemies]{};
+
+utils::Texture g_TitleScreen{};
+utils::Texture g_PlayButton{};
+bool g_CanFlashPlayButton{ };
+float g_FlashPlayButtonTimer{};
+
+utils::Texture g_EndScreenMessage{};
+
 
 

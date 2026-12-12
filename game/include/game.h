@@ -88,7 +88,7 @@ void ProcessBulletsLifetime(float elapsedSec);
 
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
-void ProcessLeftMouse();
+void ProcessContinuousLeftMouse();
 
 void AwardPlayerPoints(int points);
 void UpgradePlayerDamage();
@@ -114,8 +114,12 @@ void ToggleEnragedZombie(Enemy& givenEnemy);
 
 
 //------------------------------------------ UI FUNCTIONS
-void LoadUpgradeTextures();
+void ToggleStatScreen();
+void DisableStartScreen();
+void ProcessUiCooldowns(float elapsedSec);
+
 void LoadPointsStatTexture();
+void LoadUpgradeTextures();
 void LoadDamageStatTexture();
 void LoadLifestealStatTexture();
 void LoadThornsStatTexture();
@@ -123,6 +127,9 @@ void LoadDefenseStatTexture();
 void LoadSpeedStatTexture();
 void LoadBulletSizeStatTexture();
 void LoadFirerateStatTexture();
+
+void LoadStartScreen();
+void LoadEndScreen(bool playerWon);
 
 // DRAW FUNCTIONS
 void DrawMap();
@@ -135,6 +142,8 @@ void DisplayWave();
 void DisplayStatScreen();
 void DisplayPoints();
 void DisplayBossBars();
+void DisplayStartScreen();
+void DisplayEndScreen();
 
 
 // CLEANUP FUNCTIONS
@@ -146,6 +155,8 @@ void DeletePointsDisplay();
 void DeleteUpgradeTextures();
 void ResetBossEnemies();
 void ResetSpecialEnemies();
+void DeleteStartScreenTextures();
+void DeleteEndScreenTextures();
 
 // COLLISION
 void Collisions();
@@ -164,5 +175,8 @@ void DrawPlayerDirection();
 void StatePlayerHealth();
 void StatePlayerPoints();
 void StatePlayerStats();
+
+//------------------------------------------ The mandatory thingy
+void GiveInfo();
 
 #pragma endregion

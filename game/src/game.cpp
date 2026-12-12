@@ -17,8 +17,20 @@ void Start()
 void Draw()
 {
 	ClearBackground(0.4f, 0.4f, 0.4f); // Clear the background with a default color
-
 	DrawMap();
+
+	if (g_GameState == GameStates::inStart)
+	{
+		DisplayStartScreen();
+		return;
+	}
+	else if (g_GameState == GameStates::gameEnded)
+	{
+		DisplayEndScreen();
+		return;
+	}
+
+
 	DrawEnemies();
 	DrawPlayer();
 	DrawBullets();
@@ -31,7 +43,7 @@ void Draw()
 
 	DisplayBossBars();
 
-	if (g_InStatScreen)
+	if (g_GameState == GameStates::checkingStats )
 	{
 		DisplayStatScreen();
 	}
@@ -41,12 +53,13 @@ void Draw()
 void Update(float elapsedSec)
 {
 
-	if (g_GameLost || g_GameWon || g_InStatScreen)
+	ProcessUiCooldowns(elapsedSec);
+	if (g_GameState != GameStates::resumed)
 	{
 		return;
 	}
 
-	ProcessLeftMouse();
+	ProcessContinuousLeftMouse();
 
 	AssignPlayerMovement();
 
@@ -80,9 +93,19 @@ void OnKeyDownEvent(SDL_Keycode key)
 	{
 		KillSomeone();
 	}
-	else if (key == SDLK_f)
+	if (key == SDLK_i)
 	{
-		g_InStatScreen = !g_InStatScreen;
+		GiveInfo();
+	}
+
+	if (key == SDLK_e)
+	{
+		DisableStartScreen();
+	}
+
+	if (key == SDLK_f)
+	{
+		ToggleStatScreen();
 	}
 	if (key == SDLK_g)
 	{
@@ -108,7 +131,7 @@ void OnMouseMotionEvent(const SDL_MouseMotionEvent& e)
 // Called once when a mouse button is pressed.
 void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 {
-	if (g_InStatScreen)
+	if (g_GameState == GameStates::checkingStats)
 	{
 		PressedUpgradeButton();
 		return;
@@ -179,6 +202,7 @@ void InitializeGame()
 	LoadMapTextures();
 	CreateSpawnpoints();
 	LoadUpgradeTextures();
+	LoadStartScreen();
 }
 void InitializePlayer()
 {
@@ -319,8 +343,9 @@ void IsWaveCleared()
 	}
 	else
 	{
-		std::cout << "U won wooo \n";
-		g_GameWon = true;
+		//g_GameWon = true;
+		LoadEndScreen(true);
+		g_GameState = GameStates::gameEnded;
 	}
 }
 void LoadWaveDisplay(const std::string& waveText)
@@ -704,8 +729,9 @@ void DamagePlayer(float damage)
 		const float newHealth{ g_Player.health - nerfedDamage };
 		if (newHealth <= 0)
 		{
-			g_GameLost = true;
 			g_Player.health = 0.f;
+			g_GameState = GameStates::gameEnded;
+			LoadEndScreen(false);
 			return;
 		}
 
@@ -899,7 +925,7 @@ void ProcessBulletsLifetime(float elapsedSec)
 
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
-void ProcessLeftMouse()
+void ProcessContinuousLeftMouse()
 {
 	if (g_HoldingLeftMouse)
 	{
@@ -1123,12 +1149,6 @@ void UpgradePlayerFirerate()
 void PressedUpgradeButton()
 {
 
-	if (!g_InStatScreen)
-	{
-		return;
-	}
-
-
 	const float positionX{ g_WindowWidth / 2 };
 	const float positionY{ g_WindowHeight * 0.07f };
 	const float pricePadding{ 20.f }; 
@@ -1307,6 +1327,48 @@ void ToggleEnragedZombie(Enemy& givenEnemy)
 }
 
 //------------------------------------------ UI FUNCTIONS
+void ToggleStatScreen()
+{
+	if (g_GameState == GameStates::inStart)
+	{
+		return;
+	}
+
+	if (g_GameState == GameStates::resumed)
+	{
+		g_GameState = GameStates::checkingStats;
+	}
+	else
+	{
+		g_GameState = GameStates::resumed;
+	}
+	
+}
+void DisableStartScreen()
+{
+	if (g_GameState == GameStates::inStart)
+	{
+		g_GameState = GameStates::resumed;
+	}
+}
+void ProcessUiCooldowns(float elapsedSec)
+{
+	if (g_GameState == GameStates::inStart)
+	{
+		const float updatedTimer{ g_FlashPlayButtonTimer + elapsedSec };
+		if (g_FlashPlayButtonCooldown - updatedTimer < 0.0001f)
+		{
+			g_FlashPlayButtonTimer = 0.f;
+			g_CanFlashPlayButton = !g_CanFlashPlayButton;
+		}
+		else
+		{
+			g_FlashPlayButtonTimer = updatedTimer;
+		}
+
+	}
+}
+
 void LoadPointsStatTexture()
 {
 	const std::string fontName{ "wave.ttf" };
@@ -1629,6 +1691,40 @@ void LoadBulletSizeStatTexture()
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, bulletSizeColor, g_Stats[textureIndex]);
 }
 
+void LoadStartScreen()
+{
+	const std::string titlePath{ "Title.png" };
+	const std::string playPath{ "Play.png" };
+	
+	utils::TextureFromFile(titlePath, g_TitleScreen);
+	utils::TextureFromFile(playPath, g_PlayButton);
+}
+void LoadEndScreen(bool playerWon)
+{
+	const int fontSize{ 40 };
+	const std::string fontName{ "wave.ttf" };
+
+	std::string endMessage{};
+	Color4f messageColor{};
+	endMessage.reserve(9); // "You died." is the largest thing it'll be
+	if (playerWon)
+	{
+		endMessage = "You won!";
+		messageColor = Color4f{ 0.6f, 0.6f, 0.f, 1.f };
+	}
+	else
+	{
+		endMessage = "You died.";
+		messageColor = Color4f{ 0.6f, 0.f, 0.f, 1.f };
+	}
+
+	utils::TextureFromString(endMessage, fontName, fontSize, messageColor, g_EndScreenMessage);
+
+	// Add logistic stats after like Kills: , Bullets Shot: Damage Taken:
+	// Would be cool
+
+
+}
 
 //------------------------------------------ DRAW
 void DrawEnemies()
@@ -1800,7 +1896,7 @@ void DisplayStatScreen()
 void DisplayPoints()
 {
 	const Point2f drawPosition{
-	g_WindowWidth * 0.8f,
+	g_WindowWidth * 0.75f,
 	g_WindowHeight * 0.01f
 	};
 	utils::DrawTexture(g_PointsTexture, drawPosition);
@@ -1882,7 +1978,53 @@ void DisplayBossBars()
 
 	}
 }
+void DisplayStartScreen()
+{
+	const float titleWidth{ g_WindowWidth * 0.4f };
+	const float playWidth{ g_WindowWidth * 0.3f };
 
+	const float titleHeight{ g_WindowHeight * 0.2f };
+	const float playHeight{ g_WindowHeight * 0.06f };
+
+	Rectf titleDestRect
+	{
+		(g_WindowWidth - titleWidth) / 2,
+		g_WindowHeight * 0.1f,
+		titleWidth,
+		titleHeight
+	};
+	Rectf playDestRect
+	{
+		(g_WindowWidth - playWidth) / 2,
+		g_WindowHeight * 0.5f,
+		playWidth,
+		playHeight
+	};
+
+
+	utils::DrawTexture(g_TitleScreen, titleDestRect);
+
+	if (g_CanFlashPlayButton)
+	{
+		utils::DrawTexture(g_PlayButton, playDestRect);
+	}
+
+	//DrawLine(
+	//	(g_WindowWidth - titleWidth) / 2 + titleWidth / 2,
+	//	g_WindowHeight * 0.1f,
+	//	(g_WindowWidth - playWidth) / 2 + playWidth / 2,
+	//	g_WindowHeight * 0.5f
+	//);
+
+}
+void DisplayEndScreen()
+{
+	const Point2f drawPosition{
+		(g_WindowWidth - g_EndScreenMessage.width) / 2,
+		(g_WindowHeight - g_EndScreenMessage.height) / 2
+	};
+	utils::DrawTexture(g_EndScreenMessage, drawPosition);
+}
 
 //------------------------------------------ CLEANUP FUNCTIONS
 void CleanupData()
@@ -1890,8 +2032,12 @@ void CleanupData()
 	CleanupEnemyData();
 	DeleteMapTextures();
 	DeleteWaveDisplay();
+
 	DeletePointsDisplay();
 	DeleteUpgradeTextures();
+
+	DeleteStartScreenTextures();
+	DeleteEndScreenTextures();
 }
 void CleanupEnemyData()
 {
@@ -1951,6 +2097,15 @@ void ResetSpecialEnemies()
 		g_SpecialEnemies[idx] = -1; //Makin' this invalid cause yuh
 	}
 	g_AmountSpecialEnemies = 0;
+}
+void DeleteStartScreenTextures()
+{
+	utils::DeleteTexture(g_TitleScreen);
+	utils::DeleteTexture(g_PlayButton);
+}
+void DeleteEndScreenTextures()
+{
+	utils::DeleteTexture(g_EndScreenMessage);
 }
 
 //------------------------------------------ COLLISION
@@ -2239,6 +2394,35 @@ void StatePlayerStats()
 	std::cout << "Damage: " << g_Player.bulletDamage << " lvl:" << g_Levels.damage << "\n";
 	std::cout << "Speed: " << g_Player.speed << " lvl:" << g_Levels.speed << "\n";
 	std::cout << "Bullet Size: " << g_Player.bulletSize << " lvl:" << g_Levels.bulletSize << "\n";
+}
+
+//------------------------------------------ The mandatory thingy
+void GiveInfo()
+{
+	std::cout << "Welcome to Kebab Zombies! \n"
+		<< "The goal of this game is to make it to end. \n"
+		<< "There are around 30 waves of enemies and they get stronger as you go on!\n"
+		<< "But feat not, you can also upgrade yourself too! Read below how\n"
+		<< "============================================================================\n"
+		<< "CONTROLS:\n"
+		<< "To move you can use WASD on qwerty or ZQSD on azerty,\n"
+		<< "To shoot you must click your Left Mouse Button,\n"
+		<< "To access your upgrade menu press F\n"
+		<< "============================================================================\n"
+		<< "UPGRADES:\n"
+		<< "The stats you can pick to upgrade; \n"
+		<< "Damage: yeah how much damage you deal \n"
+		<< "Lifesteal: how much health you heal after killing an enemy\n"
+		<< "Thorns: how much damage you deal when you yourself get damaged (aka uno reverse card lol)\n"
+		<< "Defense: how much damage dealt to you is reduced, in percent!\n"
+		<< "Speed: how fast you go per second, in pixel per second!\n"
+		<< "Firerate: how fast you can shoot, has special property read below!!\n"
+		<< "Bullet Size: how big your bullet is, yes this can get comically large lol\n"
+		<< "============================================================================\n"
+		<< "SPECIAL PROPERTIES:\n"
+		<< "When maxing out firerate, instead of needing to click each time to shoot, you can instead hold the shoot button, wooo\n"
+		<< "Some enemies have special abilities that you might encounter, so stay on guard!";
+
 }
 
 #pragma endregion
