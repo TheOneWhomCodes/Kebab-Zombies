@@ -37,6 +37,7 @@ struct Enemy // to add a property, add it in structs; Enemy, your type, datakeep
 	bool isBoss{};
 	bool isEnraged{};
 	bool isUsingAbility{};
+	utils::Texture texture{};
 };
 
 struct Zombie {

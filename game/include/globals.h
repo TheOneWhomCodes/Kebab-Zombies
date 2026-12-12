@@ -2,6 +2,7 @@
 
 
 //------------- CONFIG DATA
+utils::Texture g_CursorTexture{};
 Player g_Player{};
 utils::Texture g_PlayerTexture{};
 float g_InvincibilityCooldown{ 0.5f };
@@ -17,6 +18,7 @@ const int g_FontSize{ 30 };
 
 const std::string g_BossFont{ "Oswald-Regular.ttf" };
 const std::string g_BulletTexturePath{ "bullet.png" };
+const std::string g_NormalZombieTexturePath{ "zombie-normal.png" };
 
 UpgradePrices g_BasePrices{}; //These are used as the reference base prices
 UpgradePrices g_CurrentPrices{}; // The actual required price
@@ -56,7 +58,7 @@ const int g_AmountEnemyTypes{ static_cast<int>(EnemyTypes::size) };
 
 int g_EnemyTypesPerWave[g_AmountEnemyTypes * g_MaxWaves]{
 // Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
-	1, 1, 0, 0, 0, 0, 0, 0, //wave 1
+	1, 0, 0, 0, 0, 0, 0, 0, //wave 1
 	3, 3, 0, 0, 0, 0, 0, 0,
 	5, 3, 1, 0, 0, 0, 0, 0,
 	7, 3, 1, 0, 0, 0, 0, 0,

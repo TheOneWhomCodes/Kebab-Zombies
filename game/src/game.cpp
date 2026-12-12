@@ -22,6 +22,7 @@ void Draw()
 	DrawEnemies();
 	DrawPlayer();
 	DrawBullets();
+	DrawCursor();
 
 	DrawPlayerDirection();
 	DrawPlayerHealth();
@@ -179,6 +180,12 @@ void InitializeGame()
 	LoadMapTextures();
 	CreateSpawnpoints();
 	LoadUpgradeTextures();
+	//Hide Cursor
+	SDL_ShowCursor(SDL_DISABLE);
+	if (TextureFromFile("cursor.png", g_CursorTexture))
+	{
+		std::cout << "Error loading cursor texture." << "\n";
+	};
 }
 void InitializePlayer()
 {
@@ -421,6 +428,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_ZombieData.maxHealth;
 		data.speed = g_ZombieData.speed;
 		data.worthPoints = g_ZombieData.worthPoints;
+		if (!TextureFromFile(g_NormalZombieTexturePath, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_NormalZombieTexturePath << "\n";
+		}
 		break;
 
 	case EnemyTypes::speedyZombie:
@@ -1653,21 +1664,29 @@ void DrawEnemies()
 		return;
 	}
 
-	const float enemyFatness{4.f};
+	const float hitboxWidth{4.f};
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave]};
 
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
 		if (g_pCurrentSpawnedEnemies[idx])
 		{
-			if (g_pCurrentLoadedEnemies[idx].health > 0.001f)
+			const Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
+			if (enemy.health > 0.001f)
 			{
-			const Color4f colorCurrentEnemy{ g_pCurrentLoadedEnemies[idx].color };
-			const Point2f positionCurrentEnemy{ g_pCurrentLoadedEnemies[idx].position };
-			const float hitboxRadiusCurrentEnemy{ g_pCurrentLoadedEnemies[idx].hitboxRadius };
+				const float angleAdjust{ g_Pi / 2 };
+				const RotRectf enemyRect
+				{
+					enemy.position,
+					enemy.hitboxRadius * 1.5f,
+					enemy.hitboxRadius * 1.5f,
+					atan2f(enemy.direction.y, enemy.direction.x) - angleAdjust
+				};
+				DrawRotatingTexture(enemy.texture, enemyRect);
 
-			SetColor(colorCurrentEnemy);
-			DrawEllipse(positionCurrentEnemy, hitboxRadiusCurrentEnemy, hitboxRadiusCurrentEnemy, enemyFatness);
+
+				SetColor(enemy.color);
+				DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
 
 			}
 		}
@@ -1696,6 +1715,7 @@ void DrawMap() {
 	//}
 
 	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
+
 }
 void DrawPlayer()
 {
@@ -1761,7 +1781,18 @@ void DrawBullets()
 		}
 	}
 }
-
+void DrawCursor()
+{
+	const float cursorWidth{ 40.f };
+	Rectf cursorRect
+	{
+		g_MousePosition.x - cursorWidth / 2,
+		g_MousePosition.y - cursorWidth / 2,
+		cursorWidth,
+		cursorWidth
+	};
+	DrawTexture(g_CursorTexture, cursorRect);
+}
 void DisplayWave()
 {
 	const Point2f drawPosition{
@@ -1935,6 +1966,7 @@ void CleanupData()
 	DeleteWaveDisplay();
 	DeletePointsDisplay();
 	DeleteUpgradeTextures();
+	DeleteTexture(g_CursorTexture);
 }
 void CleanupEnemyData()
 {
@@ -1954,6 +1986,7 @@ void CleanupEnemyData()
 
 	ResetBossEnemies();
 	ResetSpecialEnemies();
+	DeleteEnemyTexture();
 
 }
 void DeletePlayerTexture()
@@ -1965,6 +1998,19 @@ void DeleteBulletTexture()
 	for (int idx{}; idx < g_MaxBulletsOnScreen; ++idx)
 	{
 		utils::DeleteTexture(g_Bullets[idx].texture);
+	}
+}
+void DeleteEnemyTexture()
+{
+	if (g_pCurrentLoadedEnemies != nullptr)
+	{
+		for (int idx{}; idx < g_MaxEnemies; ++idx)
+		{
+			if (g_pCurrentLoadedEnemies[idx].texture.width > 0.001f)
+			{
+				DeleteTexture(g_pCurrentLoadedEnemies[idx].texture);
+			}
+		}
 	}
 }
 void DeleteMapTextures() 

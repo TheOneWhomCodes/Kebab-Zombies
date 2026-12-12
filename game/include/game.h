@@ -129,6 +129,7 @@ void DrawMap();
 void DrawEnemies();
 void DrawPlayer();
 void DrawBullets();
+void DrawCursor();
 
 void DrawPlayerHealth();
 void DisplayWave();
@@ -142,6 +143,7 @@ void CleanupData();
 void CleanupEnemyData();
 void DeletePlayerTexture();
 void DeleteBulletTexture();
+void DeleteEnemyTexture();
 void DeleteMapTextures();
 void DeleteWaveDisplay();
 void DeletePointsDisplay();
