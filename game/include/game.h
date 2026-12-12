@@ -84,8 +84,12 @@ void RemoveBulletEntries();
 void UpdateBullets(float elapsedSec);
 void ProcessBulletsLifetime(float elapsedSec);
 
+//std::tgamma(n+1); keep it in mind pal
+
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
+void ProcessLeftMouse();
+
 void AwardPlayerPoints(int points);
 void UpgradePlayerDamage();
 void UpgradePlayerLifesteal();

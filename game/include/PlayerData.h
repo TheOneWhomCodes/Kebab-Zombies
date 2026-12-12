@@ -9,7 +9,7 @@ struct Player
 	float defense{}; // In percent
 	float speed{ 120.f };
 	float bulletSize{ 10.f };
-	float firerate{ 0.15f };
+	float firerate{ 0.4f };
 	float lifesteal{};
 	float maxHealth{ 100.f };
 	float health{ maxHealth };
@@ -36,12 +36,12 @@ enum class StatOrder
 struct UpgradePrices //base prices
 {
 	int damage{ 80 };
-	int lifesteal{ 300 };
+	int lifesteal{ 200 };
 	int thorns{ 50 };
-	int defense{ 200 };
+	int defense{ 50 };
 	int speed{ 50 };
-	int firerate{ 150 };
-	int bulletSize{ 150 };
+	int firerate{ 75 };
+	int bulletSize{ 80 };
 };
 
 struct UpgradeLevels

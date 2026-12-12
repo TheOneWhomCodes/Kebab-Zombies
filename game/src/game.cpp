@@ -46,6 +46,8 @@ void Update(float elapsedSec)
 		return;
 	}
 
+	ProcessLeftMouse();
+
 	AssignPlayerMovement();
 
 	ProcessCooldowns(elapsedSec);
@@ -106,7 +108,6 @@ void OnMouseMotionEvent(const SDL_MouseMotionEvent& e)
 // Called once when a mouse button is pressed.
 void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 {
-
 	if (g_InStatScreen)
 	{
 		PressedUpgradeButton();
@@ -115,6 +116,7 @@ void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 
 	if (e.button == SDL_BUTTON_LEFT)
 	{
+		g_HoldingLeftMouse = true;
 		AddBulletEntry();
 		
 	}
@@ -123,6 +125,11 @@ void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 // Called once when a mouse button is released.
 void OnMouseUpEvent(const SDL_MouseButtonEvent& e)
 {
+
+	if (e.button == SDL_BUTTON_LEFT)
+	{
+		g_HoldingLeftMouse = false;
+	}
 }
 
 #pragma endregion inputHandling
@@ -468,6 +475,31 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.isBoss = g_RusherZombieData.isBoss;
 		break;
 
+	case EnemyTypes::tankOneZombie:
+		data.enemyName = g_TankOneZombieData.name;
+		data.identifier = g_TankOneZombieData.identifier;
+		data.hitboxRadius = g_TankOneZombieData.hitboxRadius;
+		data.color = g_TankOneZombieData.color;
+		data.damage = g_TankOneZombieData.damage;
+		data.health = g_TankOneZombieData.maxHealth;
+		data.maxHealth = g_TankOneZombieData.maxHealth;
+		data.speed = g_TankOneZombieData.speed;
+		data.worthPoints = g_TankOneZombieData.worthPoints;
+		data.isBoss = g_TankOneZombieData.isBoss;
+		break;
+	case EnemyTypes::tankTwoZombie:
+		data.enemyName = g_TankTwoZombieData.name;
+		data.identifier = g_TankTwoZombieData.identifier;
+		data.hitboxRadius = g_TankTwoZombieData.hitboxRadius;
+		data.color = g_TankTwoZombieData.color;
+		data.damage = g_TankTwoZombieData.damage;
+		data.health = g_TankTwoZombieData.maxHealth;
+		data.maxHealth = g_TankTwoZombieData.maxHealth;
+		data.speed = g_TankTwoZombieData.speed;
+		data.worthPoints = g_TankTwoZombieData.worthPoints;
+		data.isBoss = g_TankTwoZombieData.isBoss;
+		data.isEnraged = g_TankTwoZombieData.isEnraged;
+		break;
 	default:
 		break;
 	}
@@ -488,9 +520,12 @@ void UpdateEnemyDirections()
 
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
-		if (g_pCurrentLoadedEnemies[idx].health > 0 && g_pCurrentSpawnedEnemies[idx] && g_pCurrentLoadedEnemies[idx].aimingForPlayer)
+		Enemy& currentEnemy{ g_pCurrentLoadedEnemies[idx] };
+		bool isSpawned{ g_pCurrentSpawnedEnemies[idx] };
+
+		if (currentEnemy.health > 0 && isSpawned && currentEnemy.aimingForPlayer)
 		{
-			const Point2f currentEnemyCenter{g_pCurrentLoadedEnemies[idx].position};
+			const Point2f currentEnemyCenter{ currentEnemy.position};
 
 			float distance{ utils::GetDistance(playerPosition, currentEnemyCenter) };
 
@@ -498,7 +533,7 @@ void UpdateEnemyDirections()
 			const float dY{ playerPosition.y - currentEnemyCenter.y };
 
 			Vector2d directionVector{ dX / distance, dY / distance };
-			g_pCurrentLoadedEnemies[idx].direction = directionVector;
+			currentEnemy.direction = directionVector;
 
 		}
 	}
@@ -520,7 +555,10 @@ void UpdateEnemyPositions(float elapsedSec)
 	// Collision corrections are done, now update enemy move direction
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
-		if (g_pCurrentLoadedEnemies[idx].health > 0 && g_pCurrentSpawnedEnemies[idx])
+		Enemy& currentEnemy{ g_pCurrentLoadedEnemies[idx] };
+		bool isSpawned{ g_pCurrentSpawnedEnemies[idx] };
+
+		if (currentEnemy.health > 0 && isSpawned)
 		{
 
 			UpdateEnemyDirections();
@@ -636,13 +674,12 @@ void DamageEnemy(Enemy& enemy, float damage)
 		newHealth = 0.f;
 		const int pointsToAward{ enemy.worthPoints};
 		AwardPlayerPoints(pointsToAward);
+		HealPlayer(g_Player.lifesteal);
 	}
 
-	
 	enemy.health -= damage;
 	IndicateDamagedEnemy(enemy);
 
-	HealPlayer(g_Player.lifesteal);
 
 }
 void IndicateDamagedEnemy(Enemy& enemy)
@@ -756,19 +793,20 @@ void AddBulletEntry()
 	}
 
 	g_IsAllowedToShoot = false;
-	const float bulletSpeed{ 170.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
+	const float bulletSpeed{ 1000.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
 	if (g_BulletsOnScreen >= g_MaxBulletsOnScreen)
 	{
 		RemoveBulletEntries();
-		//ResizeBulletArray();
 	}
 	
+	Bullet& newBullet{ g_Bullets[g_BulletsOnScreen] };
+
 	g_IsBulletFired = true;
-	g_Bullets[g_BulletsOnScreen].damage = g_Player.bulletDamage;
-	g_Bullets[g_BulletsOnScreen].size = g_Player.bulletSize;
-	g_Bullets[g_BulletsOnScreen].speed = bulletSpeed;
-	g_Bullets[g_BulletsOnScreen].position = g_Player.position;
-	g_Bullets[g_BulletsOnScreen].movementDirection = g_Player.lookDirection;
+	newBullet.damage = g_Player.bulletDamage;
+	newBullet.size = g_Player.bulletSize;
+	newBullet.speed = bulletSpeed;
+	newBullet.position = g_Player.position;
+	newBullet.movementDirection = g_Player.lookDirection;
 
 	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
 	++g_BulletsOnScreen;
@@ -861,6 +899,19 @@ void ProcessBulletsLifetime(float elapsedSec)
 
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
+void ProcessLeftMouse()
+{
+	if (g_HoldingLeftMouse)
+	{
+		if (g_Levels.firerate >= g_MaxLevels.firerate)
+		{
+			AddBulletEntry();
+		}
+
+
+	}
+}
+
 void AwardPlayerPoints(int points)
 {
 	g_Player.points += points;
@@ -880,14 +931,14 @@ void UpgradePlayerDamage()
 		return;
 	}
 	
-	const float damageIncrease{ 4.f };
+	const float damageIncrease{ 6.f };
 
 	g_Player.points -= currentPrice;
 	g_Player.bulletDamage += damageIncrease;
 	++g_Levels.damage;
 
 	const int newPrice{
-		basePrice + basePrice * (currentLevel * currentLevel)
+		basePrice + (basePrice * (currentLevel * currentLevel) / 3)
 	};
 
 	g_CurrentPrices.damage = newPrice;
@@ -909,7 +960,7 @@ void UpgradePlayerLifesteal()
 	}
 
 
-	const float lifestealIncrease{ 1.f };
+	const float lifestealIncrease{ 2.f };
 
 	g_Player.points -= currentPrice;
 	g_Player.lifesteal += lifestealIncrease;
@@ -917,7 +968,7 @@ void UpgradePlayerLifesteal()
 
 	
 	const int newPrice{
-	basePrice + basePrice * (currentLevel * currentLevel)
+	basePrice + (basePrice * (currentLevel * currentLevel) / 5)
 	};
 
 	g_CurrentPrices.lifesteal = newPrice;
@@ -939,8 +990,7 @@ void UpgradePlayerThorns()
 		return;
 	}
 
-
-	const float thornsIncrease{ 5.f };
+	const float thornsIncrease{ 6.f };
 
 	g_Player.points -= currentPrice;
 	g_Player.thornsDamage += thornsIncrease; 
@@ -948,7 +998,7 @@ void UpgradePlayerThorns()
 
 
 	const int newPrice{
-	basePrice + basePrice * (currentLevel * currentLevel)
+	basePrice + (basePrice * (currentLevel * currentLevel))
 	};
 
 	g_CurrentPrices.thorns = newPrice;
@@ -978,7 +1028,7 @@ void UpgradePlayerDefense()
 
 
 	const int newPrice{
-	basePrice + basePrice * (currentLevel * currentLevel)
+	basePrice + (basePrice * (currentLevel * currentLevel)) / 4
 	};
 
 	g_CurrentPrices.defense = newPrice;
@@ -1001,7 +1051,7 @@ void UpgradePlayerSpeed()
 	g_Player.points -= currentPrice;
 
 	const int newPrice{
-	basePrice + basePrice * (currentLevel * currentLevel)
+	basePrice + (basePrice * (currentLevel * currentLevel) / 3)
 	};
 
 	g_CurrentPrices.speed = newPrice;
@@ -1056,12 +1106,12 @@ void UpgradePlayerFirerate()
 	g_Player.points -= currentPrice;
 
 	const int newPrice{
-	basePrice + basePrice * (currentLevel * currentLevel)
+	basePrice + (basePrice * (currentLevel * currentLevel))
 	};
 
 	g_CurrentPrices.firerate = newPrice;
 
-	const float firerateDecrease{ 0.025f };
+	const float firerateDecrease{ 0.05f };
 
 	g_Player.firerate -= firerateDecrease;
 	++g_Levels.firerate;
@@ -1124,6 +1174,9 @@ void UpgradePlayerStat(int statIndex)
 	case StatOrder::thorns:
 		UpgradePlayerThorns();
 		break;
+	case StatOrder::defense:
+		UpgradePlayerDefense();
+		break;
 	case StatOrder::speed:
 		UpgradePlayerSpeed();
 		break;
@@ -1146,7 +1199,7 @@ void AddBossEnemy(int enemyIndex, std::string& bossName)
 		return;
 	}
 
-	const Color4f bossNameColor{ 1.f, 1.f, 1.f, 1.f };
+	const Color4f bossNameColor{ 1.f, 1.f, 1.f, 0.6f };
 	const int fontSize{ 24 };
 
 
@@ -1172,8 +1225,8 @@ void RemoveBossTag(EnemyTypes& givenType)
 		g_ChunkyZombieData.isBoss = false;
 		break;
 
-	case EnemyTypes::rusherZombie:
-		g_RusherZombieData.isBoss = false;
+	case EnemyTypes::enragedZombie:
+		g_ChunkyZombieData.isBoss = false;
 		break;
 
 	default:
@@ -1295,29 +1348,32 @@ void LoadDamageStatTexture()
 
 	std::string statMessage{ };
 	std::string priceMessage{ };
+	statMessage.reserve(50);
+
 	const int textureIndex{ static_cast<int>(StatOrder::damage) };
 
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 
 	std::string level{"MAX"};
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(currentLevel);
+
+		const std::string price{ std::to_string(currentPrice) };
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 	}
 
-	
-	const std::string price{ std::to_string(currentPrice) };
 	const std::string stat{ std::to_string(statValue) };
-
 	statMessage += "LVL " + level;
 	statMessage += " Damage: " + stat;
-	priceMessage = "Cost: " + price;
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, damageColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 }
 void LoadLifestealStatTexture()
 {
@@ -1333,28 +1389,35 @@ void LoadLifestealStatTexture()
 
 	std::string statMessage{};
 	std::string priceMessage{};
+
 	const int textureIndex{ static_cast<int>(StatOrder::lifesteal) };
 
+	statMessage.reserve(50);
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 
 	std::string level{ "MAX" };
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(static_cast<int>(currentLevel));
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 	}
 
-	const std::string price{ std::to_string(currentPrice) };
 	const std::string stat{ std::to_string(statValue) };
 
 	statMessage += "LVL " + level;
 	statMessage += " Lifesteal: " + stat;
-	priceMessage = "Cost: " + price;
+	
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, lifestealColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+
 }
 void LoadThornsStatTexture()
 {
@@ -1369,28 +1432,33 @@ void LoadThornsStatTexture()
 
 	std::string statMessage{};
 	std::string priceMessage{};
+
+	statMessage.reserve(50);
 	const int textureIndex{ static_cast<int>(StatOrder::thorns) };
 
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 
 	std::string level{ "MAX" };
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 	}
 
-	const std::string price{ std::to_string(currentPrice) };
 	const std::string stat{ std::to_string(statValue) };
 
 	statMessage += "LVL " + level;
 	statMessage += " Thorns: " + stat;
-	priceMessage = "Cost: " + price;
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, thornsColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 }
 void LoadDefenseStatTexture()
 {
@@ -1405,28 +1473,32 @@ void LoadDefenseStatTexture()
 
 	std::string statMessage{};
 	std::string priceMessage{};
+
+	statMessage.reserve(50);
 	const int textureIndex{ static_cast<int>(StatOrder::defense) };
 
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 
 	std::string level{ "MAX" };
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(currentLevel);
-	}
+		const std::string price{ std::to_string(currentPrice) };
 
-	const std::string price{ std::to_string(currentPrice) };
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
 	const std::string stat{ std::to_string(statValue) };
 
 	statMessage += "LVL " + level;
 	statMessage += " Defense: " + stat + "%";
-	priceMessage = "Cost: " + price;
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, defenseColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 }
 void LoadSpeedStatTexture()
 {
@@ -1443,27 +1515,33 @@ void LoadSpeedStatTexture()
 	std::string statMessage{};
 	std::string priceMessage{};
 
+	statMessage.reserve(50);
 	const int textureIndex{ static_cast<int>(StatOrder::speed) };
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 
 	std::string level{ "MAX" };
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(currentLevel);
+
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 	}
 
-	const std::string price{ std::to_string(currentPrice) };
 	const std::string stat{ std::to_string(statValue) };
 
 	statMessage += "LVL " + level;
 	statMessage += " Speed: " + stat;
-	priceMessage = "Cost: " + price;
-
+	
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, speedColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+
 }
 void LoadFirerateStatTexture()
 {
@@ -1480,20 +1558,25 @@ void LoadFirerateStatTexture()
 	std::string priceMessage{};
 
 	const int textureIndex{ static_cast<int>(StatOrder::firerate)};
+	statMessage.reserve(50);
 
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 	
-
 	std::string level{ "MAX" };
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 	}
 	
-	const std::string price{ std::to_string(currentPrice) };
 	std::string stat{ std::to_string(statValue)};
 
 	const int precision{ 4 };
@@ -1501,10 +1584,9 @@ void LoadFirerateStatTexture()
 
 	statMessage += "LVL " + level;
 	statMessage += " Firerate: " + stat;
-	priceMessage = "Cost: " + price;
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, firerateColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+
 }
 void LoadBulletSizeStatTexture()
 {
@@ -1521,26 +1603,30 @@ void LoadBulletSizeStatTexture()
 	std::string priceMessage{};
 
 	const int textureIndex{ static_cast<int>(StatOrder::bulletSize) };
+	statMessage.reserve(50);
 	if (g_Stats[textureIndex].width != 0)
 	{
 		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
 	}
 
 	std::string level{ "MAX" };
 	if (currentLevel < maxLevel)
 	{
 		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 	}
 
-	const std::string price{ std::to_string(currentPrice) };
 	const std::string stat{ std::to_string(statValue) };
 
 	statMessage += "LVL " + level;
 	statMessage += " Bullet Size: " + stat;
-	priceMessage = "Cost: " + price;
 
 	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, bulletSizeColor, g_Stats[textureIndex]);
-	utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
 }
 
 
@@ -1703,8 +1789,11 @@ void DisplayStatScreen()
 		};
 		utils::DrawTexture(g_Stats[idx], drawPosition);
 
-		drawPosition.x += g_Stats[idx].width + pricePadding;
-		utils::DrawTexture(g_UpgradeCosts[idx], drawPosition);
+		if (g_UpgradeCosts[idx].width != 0)
+		{
+			drawPosition.x += g_Stats[idx].width + pricePadding;
+			utils::DrawTexture(g_UpgradeCosts[idx], drawPosition);
+		}
 	}
 
 }
@@ -1718,9 +1807,9 @@ void DisplayPoints()
 }
 void DisplayBossBars()
 {
-	const Color4f healthColor{ 0.6f, 0.4f, 0.8f, 1.f };
-	const Color4f backgroundColor{ 0.2f, 0.2f, 0.2f, 1.f };
-	const Color4f outlineColor{ 0.8f, 0.8f, 0.8f, 1.f };
+	const Color4f healthColor{ 0.6f, 0.4f, 0.8f, 0.6f };
+	const Color4f backgroundColor{ 0.2f, 0.2f, 0.2f, 0.6f };
+	const Color4f outlineColor{ 0.8f, 0.8f, 0.8f, 0.6f };
 
 	const float outlineFatness{ 2.f };
 	const float width{ g_WindowHeight * 0.6f };
@@ -1783,7 +1872,7 @@ void DisplayBossBars()
 				drawPosition.y -= offsetY;
 
 				utils::DrawTexture(
-					g_BossNameTextures[validBossEnemies],
+					g_BossNameTextures[bossIndex],
 					drawPosition
 				);
 

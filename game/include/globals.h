@@ -24,24 +24,28 @@ UpgradeLevels g_MaxLevels{ //Damage, lifeSteal, thorns, Defense, Speed, Firerate
 	10,
 	6,
 	10,
-	5,
+	7,
 	10,
-	4,
+	6,
 	5
 };
 
 Zombie g_ZombieData{};
 SpeedyZombie g_SpeedyZombieData{};
 HeavyZombie g_HeavyZombieData{};
+
 ChunkyZombie g_ChunkyZombieData{};
 EnragedZombie g_EnragedZombieData{};
+
 RusherZombie g_RusherZombieData{};
+TankOneZombie g_TankOneZombieData{};
+TankTwoZombie g_TankTwoZombieData{};
 
 const int g_MaxEnemies{ 150 };
 const int g_MaxSpecialEnemies{ 10 };
 const float g_SpecialEnemyCooldown{ 5.f };
 
-const int g_MaxWaves{ 18 };
+const int g_MaxWaves{ 30 };
 const float g_WaveCooldown{ 5.f };
 
 int g_BatchAmount{ 1 }; // the logic for taking less than more ain't optimized!
@@ -49,25 +53,46 @@ const float g_SpawnCooldown{ 0.1f };
 const int g_AmountEnemyTypes{ static_cast<int>(EnemyTypes::size) };
 
 int g_EnemyTypesPerWave[g_AmountEnemyTypes * g_MaxWaves]{
-// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher
-	1, 1, 0, 0, 0, 0, //wave 1
-	3, 3, 0, 0, 0, 0,
-	5, 3, 1, 0, 0, 0,
-	7, 3, 1, 0, 0, 0,
-	0, 10, 2, 0, 0, 0,//wave 5
-	0, 0, 3, 0, 0, 0,
-	10, 20, 0, 0, 0, 0,
-	10, 10, 4, 0, 0, 0,
-	10, 10, 10, 0, 0, 0,
-	5, 5, 2, 1, 0, 0, // wave 10
-	0, 0, 20, 0, 0, 0,
-	10, 10, 5, 0, 0, 0,
-	0, 20, 20, 2, 0, 0,
-	0, 10, 0, 4, 0, 0,
-	0, 0, 0, 1, 3, 0, // wave 15
-	0, 0, 10, 0, 2, 1,
-	0, 0, 0, 2, 10, 0,
-	0, 0, 0, 5, 1, 3,
+// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
+	1, 1, 0, 0, 0, 0, 0, 0, //wave 1
+	3, 3, 0, 0, 0, 0, 0, 0,
+	5, 3, 1, 0, 0, 0, 0, 0,
+	7, 3, 1, 0, 0, 0, 0, 0,
+
+	0, 10, 2, 0, 0, 0, 0, 0,//wave 5
+	0, 0, 3, 0, 0, 0, 0, 0,
+	10, 20, 0, 0, 0, 0, 0, 0,
+	10, 10, 4, 0, 0, 0, 0, 0,
+	10, 10, 10, 0, 0, 0, 0, 0,
+
+	5, 5, 2, 1, 0, 0, 0, 0, // wave 10
+	0, 0, 20, 0, 0, 0, 0, 0,
+	10, 10, 5, 0, 0, 0, 0, 0,
+	0, 20, 20, 2, 0, 0, 0, 0,
+	10, 10, 30, 3, 0, 0, 0, 0,
+
+	0, 0, 0, 1, 3, 0, 0, 0, // wave 15
+	30, 30, 30, 0, 0, 0, 0, 0,
+	10, 50, 20, 5, 0, 0, 0, 0,
+	50, 20, 0, 0, 5, 0, 0, 0,
+	0, 0, 5, 10, 10, 0, 0, 0,
+
+	// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
+	0, 0, 15, 0, 3, 2, 1, 0, // wave 20
+	10, 10, 0, 20, 20, 0, 0, 0,
+	50, 100, 0, 0, 0, 0, 0, 0,
+	150, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 50, 2, 10, 3, 0, 0,
+
+	0, 0, 0, 0, 50, 2, 1, 0, // wave 25
+	0, 0, 0, 5, 25, 1, 0, 0,
+	0, 0, 0, 2, 10, 2, 1, 1,
+	0, 0, 0, 0, 100, 0, 0, 0,
+	0, 0, 100, 10, 0, 0, 0, 0,
+
+	0, 0, 0, 25, 0, 1, 1, 2,// wave 30
+
+
 };
 
 int g_TotalEnemiesPerWave[g_MaxWaves]{};
@@ -118,12 +143,16 @@ int g_SpecialEnemies[g_MaxSpecialEnemies]{};
 float g_CooldownsSpecialEnemies[g_MaxSpecialEnemies]{};
 
 Point2f g_MousePosition{};
+bool g_HoldingLeftMouse{ false };
+
 
 bool g_IsPlayerInvincible{ false };
 float g_InvincibilityTimer{};
 
 bool g_IsAllowedToShoot{ true };
 float g_ShootTimer{};
+
+
 
 Bullet g_Bullets[g_MaxBulletsOnScreen]{};
 float g_BulletLifetimes[g_MaxBulletsOnScreen]{};
@@ -132,7 +161,7 @@ int g_BulletsOnScreen{};
 bool g_IsBulletFired{ false };
 
 int g_BossesSpawned{}; // Rename this variable to something better..
-const int g_MaxBossEnemies{ 3 };
+const int g_MaxBossEnemies{ 4 };
 int g_BossEnemies[g_MaxBossEnemies]{};
 utils::Texture g_BossNameTextures[g_MaxBossEnemies]{};
 

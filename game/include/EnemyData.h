@@ -8,6 +8,8 @@ enum class EnemyTypes
 	chunkyZombie,
 	enragedZombie,
 	rusherZombie,
+	tankOneZombie,
+	tankTwoZombie,
 	size
 };
 
@@ -79,9 +81,9 @@ struct ChunkyZombie
 	EnemyTypes identifier{ EnemyTypes::chunkyZombie };
 	Color4f color{ 0.502f, 0.502f, 0.f, 1.f };
 	Rectf spriteSize{};
-	int worthPoints{ 125 };
+	int worthPoints{ 50 };
 	float hitboxRadius{ 25.f };
-	float maxHealth{ 300.f };
+	float maxHealth{ 200.f };
 	float speed{ 65.f };
 	float damage{ 30.f };
 	bool isBoss{ true };
@@ -93,12 +95,13 @@ struct EnragedZombie
 	EnemyTypes identifier{ EnemyTypes::enragedZombie };
 	Color4f color{ 0.4f, 0.f, 0.f, 1.f };
 	Rectf spriteSize{};
-	int worthPoints{ 50 };
+	int worthPoints{ 60 };
 	float hitboxRadius{ 25.f };
 	float maxHealth{ 60.f };
-	float speed{ 50.f };
-	float damage{ 20.f };
+	float speed{ 65.f };
+	float damage{ 30.f };
 	bool isEnraged{ true };
+	bool isBoss{ true };
 };
 
 struct RusherZombie
@@ -107,10 +110,39 @@ struct RusherZombie
 	EnemyTypes identifier{ EnemyTypes::rusherZombie };
 	Color4f color{ 0.5f, 0.5f, 0.5f, 1.f };
 	Rectf spriteSize{};
-	int worthPoints{ 150 };
+	int worthPoints{ 75 };
 	float hitboxRadius{ 35.f };
-	float maxHealth{ 500.f };
+	float maxHealth{ 750.f };
 	float speed{ 150.f };
 	float damage{ 50.f };
 	bool isBoss{ true };
+};
+
+struct TankOneZombie
+{
+	std::string name{ "Tank I" };
+	EnemyTypes identifier{ EnemyTypes::tankOneZombie };
+	Color4f color{ 0.502f, 0.7f, 0.f, 1.f };
+	Rectf spriteSize{};
+	int worthPoints{ 100 };
+	float hitboxRadius{ 50.f };
+	float maxHealth{ 1500.f };
+	float speed{ 80.f };
+	float damage{ 75.f };
+	bool isBoss{ true };
+};
+
+struct TankTwoZombie
+{
+	std::string name{ "Tank II" };
+	EnemyTypes identifier{ EnemyTypes::tankTwoZombie };
+	Color4f color{ 0.22f, 0.f, 0.1f, 1.f };
+	Rectf spriteSize{};
+	int worthPoints{ 150 };
+	float hitboxRadius{ 45.f };
+	float maxHealth{ 2500.f };
+	float speed{ 120.f };
+	float damage{ 80.f };
+	bool isBoss{ true };
+	bool isEnraged{ true };
 };
