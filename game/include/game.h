@@ -68,6 +68,7 @@ void ProcessCooldowns(float elapsedSec);
 void SpawnEnemies();
 
 void DamagePlayer(float damage);
+void HealPlayer(float heal);
 
 void DamageEnemy(Enemy& enemy, float damage);
 void IndicateDamagedEnemy(Enemy& enemy);
@@ -83,20 +84,45 @@ void RemoveBulletEntries();
 void UpdateBullets(float elapsedSec);
 void ProcessBulletsLifetime(float elapsedSec);
 
+//std::tgamma(n+1); keep it in mind pal
+
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
+void ProcessLeftMouse();
+
 void AwardPlayerPoints(int points);
 void UpgradePlayerDamage();
+void UpgradePlayerLifesteal();
+void UpgradePlayerThorns();
+void UpgradePlayerDefense();
 void UpgradePlayerSpeed();
 void UpgradePlayerBulletSize();
+void UpgradePlayerFirerate();
+
+void PressedUpgradeButton();
+void UpgradePlayerStat(int statIndex);
+
+void AddBossEnemy(int enemyIndex, std::string& bossName);
+void RemoveBossTag(EnemyTypes& givenType);
+
+void AddSpecialEnemy(int enemyIndex);
+void ProcessSpecialEnemyCooldowns(float elapsedSec);
+
+void ActivateSpecialEnemyAbility(Enemy& givenEnemy);
+void ToggleEnragedZombie(Enemy& givenEnemy);
+
 
 
 //------------------------------------------ UI FUNCTIONS
 void LoadUpgradeTextures();
 void LoadPointsStatTexture();
 void LoadDamageStatTexture();
+void LoadLifestealStatTexture();
+void LoadThornsStatTexture();
+void LoadDefenseStatTexture();
 void LoadSpeedStatTexture();
 void LoadBulletSizeStatTexture();
+void LoadFirerateStatTexture();
 
 // DRAW FUNCTIONS
 void DrawMap();
@@ -107,7 +133,8 @@ void DrawBullets();
 void DrawPlayerHealth();
 void DisplayWave();
 void DisplayStatScreen();
-void DisplayUpgradeButtons();
+void DisplayPoints();
+void DisplayBossBars();
 
 
 // CLEANUP FUNCTIONS
@@ -116,7 +143,10 @@ void CleanupEnemyData();
 void DeletePlayerTexture();
 void DeleteMapTextures();
 void DeleteWaveDisplay();
+void DeletePointsDisplay();
 void DeleteUpgradeTextures();
+void ResetBossEnemies();
+void ResetSpecialEnemies();
 
 // COLLISION
 void Collisions();
@@ -126,7 +156,6 @@ void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2);
 void SolveEnemyCollisions(Player& player, Enemy& enemy);
 void WallCollisions();
 void SolveWallCollisions(Point2f& pos, float radius);
-
 void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter);
 
 

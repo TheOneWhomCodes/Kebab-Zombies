@@ -7,44 +7,93 @@ utils::Texture g_PlayerTexture{};
 float g_InvincibilityCooldown{ 0.5f };
 bool g_GodMode{};
 
-float g_BulletLifetime{ 5.f };
+float g_BulletLifetime{ 3.f };
 const int g_MaxBulletsOnScreen{ 100 };
 
 const std::string g_StatsFont{ "wave.ttf" };
+const Color4f g_PriceColor{ 0.13f, 0.55f, 0.34f, 1.f };
+const int g_FontSize{ 30 };
+
+const std::string g_BossFont{ "Oswald-Regular.ttf" };
+
+
 UpgradePrices g_BasePrices{}; //These are used as the reference base prices
 UpgradePrices g_CurrentPrices{}; // The actual required price
 
 UpgradeLevels g_Levels{};
-UpgradeLevels g_MaxLevels{ //Damage, BulletSize, Speed
+UpgradeLevels g_MaxLevels{ //Damage, lifeSteal, thorns, Defense, Speed, Firerate, bulletsize
 	10,
 	6,
-	10
+	10,
+	7,
+	10,
+	6,
+	5
 };
-
 
 Zombie g_ZombieData{};
 SpeedyZombie g_SpeedyZombieData{};
 HeavyZombie g_HeavyZombieData{};
 
-const int g_MaxEnemies{ 200 };
-const int g_MaxWaves{ 11 };
+ChunkyZombie g_ChunkyZombieData{};
+EnragedZombie g_EnragedZombieData{};
+
+RusherZombie g_RusherZombieData{};
+TankOneZombie g_TankOneZombieData{};
+TankTwoZombie g_TankTwoZombieData{};
+
+const int g_MaxEnemies{ 150 };
+const int g_MaxSpecialEnemies{ 10 };
+const float g_SpecialEnemyCooldown{ 5.f };
+
+const int g_MaxWaves{ 30 };
 const float g_WaveCooldown{ 5.f };
 
 int g_BatchAmount{ 1 }; // the logic for taking less than more ain't optimized!
 const float g_SpawnCooldown{ 0.1f };
 const int g_AmountEnemyTypes{ static_cast<int>(EnemyTypes::size) };
+
 int g_EnemyTypesPerWave[g_AmountEnemyTypes * g_MaxWaves]{
-	1, 1, 0, //wave 1
-	3, 3, 0,
-	5, 3, 1,
-	7, 3, 1,
-	0, 10, 2,//wave 5
-	0, 0, 10,
-	5, 15, 0,
-	10, 20, 3,
-	50, 5, 0,
-	25, 25, 5, // wave 10
-	50, 50, 20
+// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
+	1, 1, 0, 0, 0, 0, 0, 0, //wave 1
+	3, 3, 0, 0, 0, 0, 0, 0,
+	5, 3, 1, 0, 0, 0, 0, 0,
+	7, 3, 1, 0, 0, 0, 0, 0,
+
+	0, 10, 2, 0, 0, 0, 0, 0,//wave 5
+	0, 0, 3, 0, 0, 0, 0, 0,
+	10, 20, 0, 0, 0, 0, 0, 0,
+	10, 10, 4, 0, 0, 0, 0, 0,
+	10, 10, 10, 0, 0, 0, 0, 0,
+
+	5, 5, 2, 1, 0, 0, 0, 0, // wave 10
+	0, 0, 20, 0, 0, 0, 0, 0,
+	10, 10, 5, 0, 0, 0, 0, 0,
+	0, 20, 20, 2, 0, 0, 0, 0,
+	10, 10, 30, 3, 0, 0, 0, 0,
+
+	0, 0, 0, 1, 3, 0, 0, 0, // wave 15
+	30, 30, 30, 0, 0, 0, 0, 0,
+	10, 50, 20, 5, 0, 0, 0, 0,
+	50, 20, 0, 0, 5, 0, 0, 0,
+	0, 0, 5, 10, 10, 0, 0, 0,
+
+	// Zombie, Speedy, Heavy, Chunky, Enraged, Rusher, Tank I, Tank II
+	0, 0, 15, 0, 3, 2, 1, 0, // wave 20
+	10, 10, 0, 20, 20, 0, 0, 0,
+	50, 100, 0, 0, 0, 0, 0, 0,
+	150, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 50, 2, 10, 3, 0, 0,
+
+	0, 0, 0, 0, 50, 2, 1, 0, // wave 25
+	0, 0, 0, 5, 25, 1, 0, 0,
+	0, 0, 0, 2, 10, 2, 1, 1,
+	0, 0, 0, 0, 100, 0, 0, 0,
+	0, 0, 100, 10, 0, 0, 0, 0,
+
+	0, 0, 0, 25, 0, 1, 1, 2,// wave 30
+
+
 };
 
 int g_TotalEnemiesPerWave[g_MaxWaves]{};
@@ -61,10 +110,10 @@ utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 utils::Texture g_BackgroundTexture{};
 
 //const Point2f g_StatScreenDimensions{ 200.f, 400.f };
-const int g_AmountPlayerStats{ 4 };
+const int g_AmountPlayerStats{ static_cast<int>(StatOrder::size)};
 utils::Texture g_Stats[g_AmountPlayerStats]{};
-utils::Texture g_UpgradeCosts[g_AmountPlayerStats - 1]{}; // Points stat doesn't have an "upgrade cost"
-utils::Texture g_UpgradeButtons[g_AmountPlayerStats - 1]{};
+utils::Texture g_UpgradeCosts[g_AmountPlayerStats]{}; // Points stat doesn't have an "upgrade cost"
+utils::Texture g_PointsTexture{};
 
 const int g_MaxSpawnpointsEnemies{ 20 };
 Point2f g_SpawnpointEnemies[g_MaxSpawnpointsEnemies]{};
@@ -92,8 +141,13 @@ float g_SpawnTimer{};
 bool g_isAllowedToSpawn{ false };
 bool* g_pCurrentSpawnedEnemies{ nullptr };
 
+int g_AmountSpecialEnemies{};
+int g_SpecialEnemies[g_MaxSpecialEnemies]{};
+float g_CooldownsSpecialEnemies[g_MaxSpecialEnemies]{};
 
 Point2f g_MousePosition{};
+bool g_HoldingLeftMouse{ false };
+
 
 bool g_IsPlayerInvincible{ false };
 float g_InvincibilityTimer{};
@@ -101,10 +155,17 @@ float g_InvincibilityTimer{};
 bool g_IsAllowedToShoot{ true };
 float g_ShootTimer{};
 
+
+
 Bullet g_Bullets[g_MaxBulletsOnScreen]{};
 float g_BulletLifetimes[g_MaxBulletsOnScreen]{};
 
 int g_BulletsOnScreen{};
 bool g_IsBulletFired{ false };
+
+int g_BossesSpawned{}; // Rename this variable to something better..
+const int g_MaxBossEnemies{ 4 };
+int g_BossEnemies[g_MaxBossEnemies]{};
+utils::Texture g_BossNameTextures[g_MaxBossEnemies]{};
 
 
