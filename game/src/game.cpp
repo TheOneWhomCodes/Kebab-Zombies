@@ -1046,7 +1046,7 @@ void UpgradePlayerThorns()
 		return;
 	}
 
-	const float thornsIncrease{ 6.f };
+	const float thornsIncrease{ 8.f };
 
 	g_Player.points -= currentPrice;
 	g_Player.thornsDamage += thornsIncrease; 
@@ -1054,7 +1054,7 @@ void UpgradePlayerThorns()
 
 
 	const int newPrice{
-	basePrice + (basePrice * (currentLevel * currentLevel))
+		basePrice + (basePrice * (currentLevel * currentLevel) / 3)
 	};
 
 	g_CurrentPrices.thorns = newPrice;
@@ -1292,7 +1292,7 @@ void AddSpecialEnemy(int enemyIndex)
 		return;
 	}
 
-	const float startCooldown{ 5.f };
+	const float startCooldown{ 8.f };
 
 	g_SpecialEnemies[g_AmountSpecialEnemies] = enemyIndex;
 	g_CooldownsSpecialEnemies[g_AmountSpecialEnemies] = startCooldown;
@@ -1313,25 +1313,30 @@ void ProcessSpecialEnemyCooldowns(float elapsedSec)
 		const int enemyIndex{ g_SpecialEnemies[idx] };
 		if (enemyIndex != -1)
 		{
-			if (g_CooldownsSpecialEnemies[idx] > 0.0001f)
+			bool isEnemySpawned{ g_pCurrentSpawnedEnemies[enemyIndex] };
+			if (isEnemySpawned)
 			{
-				g_CooldownsSpecialEnemies[idx] -= elapsedSec;
-			}
-			else
-			{	
-				Enemy& currentSpecialEnemy{ g_pCurrentLoadedEnemies[enemyIndex] };
-				bool isEnemySpawned{ g_pCurrentSpawnedEnemies[enemyIndex] };
-				if (isEnemySpawned)
+				float& cooldownSpecialEnemy{ g_CooldownsSpecialEnemies[idx] };
+				if (cooldownSpecialEnemy > 0.0001f)
 				{
+					cooldownSpecialEnemy -= elapsedSec;
+				}
+				else
+				{	
+					Enemy& currentSpecialEnemy{ g_pCurrentLoadedEnemies[enemyIndex] };
+
 					const bool toggledAbility{ !currentSpecialEnemy.isUsingAbility };
 					currentSpecialEnemy.isUsingAbility = toggledAbility;
 
 					ActivateSpecialEnemyAbility(currentSpecialEnemy);
 					g_CooldownsSpecialEnemies[idx] = g_SpecialEnemyCooldown;
 
-				}
+					
 			
+				}
+
 			}
+
 			
 		}
 	}
@@ -2436,7 +2441,8 @@ void StatePlayerStats()
 //------------------------------------------ The mandatory thingy
 void GiveInfo()
 {
-	std::cout << "Welcome to Kebab Zombies! \n"
+	std::cout
+		<< "Welcome to Kebab Zombies! \n"
 		<< "The goal of this game is to make it to end. \n"
 		<< "There are around 30 waves of enemies and they get stronger as you go on!\n"
 		<< "But feat not, you can also upgrade yourself too! Read below how\n"
@@ -2449,7 +2455,7 @@ void GiveInfo()
 		<< "UPGRADES:\n"
 		<< "The stats you can pick to upgrade; \n"
 		<< "Damage: yeah how much damage you deal \n"
-		<< "Lifesteal: how much health you heal after killing an enemy\n"
+		<< "Regeneration: how much health you gain after 1.5 seconds\n"
 		<< "Thorns: how much damage you deal when you yourself get damaged (aka uno reverse card lol)\n"
 		<< "Defense: how much damage dealt to you is reduced, in percent!\n"
 		<< "Speed: how fast you go per second, in pixel per second!\n"
@@ -2458,7 +2464,8 @@ void GiveInfo()
 		<< "============================================================================\n"
 		<< "SPECIAL PROPERTIES:\n"
 		<< "When maxing out firerate, instead of needing to click each time to shoot, you can instead hold the shoot button, wooo\n"
-		<< "Some enemies have special abilities that you might encounter, so stay on guard!";
+		<< "Some enemies have special abilities that you might encounter, so stay on guard!\n\n\n";
+		
 
 }
 
