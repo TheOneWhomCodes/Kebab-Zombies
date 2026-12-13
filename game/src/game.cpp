@@ -22,7 +22,6 @@ void Draw()
 	DrawEnemies();
 	DrawPlayer();
 	DrawBullets();
-	DrawCursor();
 
 	DrawPlayerDirection();
 	DrawPlayerHealth();
@@ -36,6 +35,8 @@ void Draw()
 	{
 		DisplayStatScreen();
 	}
+
+	DrawCursor();
 }
 
 // Handle gameplay, movement and collisions here.
@@ -428,9 +429,9 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_ZombieData.maxHealth;
 		data.speed = g_ZombieData.speed;
 		data.worthPoints = g_ZombieData.worthPoints;
-		if (!TextureFromFile(g_NormalZombieTexturePath, data.texture))
+		if (!TextureFromFile(g_ZombieData.path, data.texture))
 		{
-			std::cout << "Error loading texture: " << g_NormalZombieTexturePath << "\n";
+			std::cout << "Error loading texture: " << g_ZombieData.path << "\n";
 		}
 		break;
 
@@ -444,6 +445,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_SpeedyZombieData.maxHealth;
 		data.speed = g_SpeedyZombieData.speed;
 		data.worthPoints = g_SpeedyZombieData.worthPoints;
+		if (!TextureFromFile(g_SpeedyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_SpeedyZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::heavyZombie:
 		data.enemyName = g_HeavyZombieData.name;
@@ -456,6 +461,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_HeavyZombieData.speed;
 		data.worthPoints = g_HeavyZombieData.worthPoints;
 		data.isBoss = g_HeavyZombieData.isBoss;
+		if (!TextureFromFile(g_HeavyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_HeavyZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::chunkyZombie:
@@ -469,6 +478,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_ChunkyZombieData.speed;
 		data.worthPoints = g_ChunkyZombieData.worthPoints;
 		data.isBoss = g_ChunkyZombieData.isBoss;
+		if (!TextureFromFile(g_ChunkyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_ChunkyZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::enragedZombie:
 		data.enemyName = g_EnragedZombieData.name;
@@ -481,6 +494,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_EnragedZombieData.speed;
 		data.worthPoints = g_EnragedZombieData.worthPoints;
 		data.isEnraged = g_EnragedZombieData.isEnraged;
+		if (!TextureFromFile(g_EnragedZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_EnragedZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::rusherZombie:
@@ -494,6 +511,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_RusherZombieData.speed;
 		data.worthPoints = g_RusherZombieData.worthPoints;
 		data.isBoss = g_RusherZombieData.isBoss;
+		if (!TextureFromFile(g_RusherZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_RusherZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::tankOneZombie:
@@ -507,6 +528,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_TankOneZombieData.speed;
 		data.worthPoints = g_TankOneZombieData.worthPoints;
 		data.isBoss = g_TankOneZombieData.isBoss;
+		if (!TextureFromFile(g_TankOneZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_TankOneZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::tankTwoZombie:
 		data.enemyName = g_TankTwoZombieData.name;
@@ -520,6 +545,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.worthPoints = g_TankTwoZombieData.worthPoints;
 		data.isBoss = g_TankTwoZombieData.isBoss;
 		data.isEnraged = g_TankTwoZombieData.isEnraged;
+		if (!TextureFromFile(g_TankTwoZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_TankTwoZombieData.path << "\n";
+		}
 		break;
 	default:
 		break;
@@ -1685,8 +1714,8 @@ void DrawEnemies()
 				DrawRotatingTexture(enemy.texture, enemyRect);
 
 
-				SetColor(enemy.color);
-				DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
+				//SetColor(enemy.color);
+				//DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
 
 			}
 		}
@@ -1780,18 +1809,6 @@ void DrawBullets()
 			}
 		}
 	}
-}
-void DrawCursor()
-{
-	const float cursorWidth{ 40.f };
-	Rectf cursorRect
-	{
-		g_MousePosition.x - cursorWidth / 2,
-		g_MousePosition.y - cursorWidth / 2,
-		cursorWidth,
-		cursorWidth
-	};
-	DrawTexture(g_CursorTexture, cursorRect);
 }
 void DisplayWave()
 {
@@ -1957,6 +1974,18 @@ void DisplayBossBars()
 	}
 }
 
+void DrawCursor()
+{
+	const float cursorWidth{ 40.f };
+	Rectf cursorRect
+	{
+		g_MousePosition.x - cursorWidth / 2,
+		g_MousePosition.y - cursorWidth / 2,
+		cursorWidth,
+		cursorWidth
+	};
+	DrawTexture(g_CursorTexture, cursorRect);
+}
 
 //------------------------------------------ CLEANUP FUNCTIONS
 void CleanupData()
@@ -2006,10 +2035,7 @@ void DeleteEnemyTexture()
 	{
 		for (int idx{}; idx < g_MaxEnemies; ++idx)
 		{
-			if (g_pCurrentLoadedEnemies[idx].texture.width > 0.001f)
-			{
-				DeleteTexture(g_pCurrentLoadedEnemies[idx].texture);
-			}
+			DeleteTexture(g_pCurrentLoadedEnemies[idx].texture);
 		}
 	}
 }

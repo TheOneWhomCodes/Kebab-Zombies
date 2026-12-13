@@ -129,13 +129,14 @@ void DrawMap();
 void DrawEnemies();
 void DrawPlayer();
 void DrawBullets();
-void DrawCursor();
 
 void DrawPlayerHealth();
 void DisplayWave();
 void DisplayStatScreen();
 void DisplayPoints();
 void DisplayBossBars();
+
+void DrawCursor();
 
 
 // CLEANUP FUNCTIONS

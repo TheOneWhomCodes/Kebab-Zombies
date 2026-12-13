@@ -50,6 +50,7 @@ struct Zombie {
 	float maxHealth{ 10.f };
 	float speed{ 40.f }; //40 og
 	float damage{ 8.f };
+	std::string path{ "zombie-normal.png" };
 };
 struct SpeedyZombie {
 	std::string name{ "Speedy Zombie" };
@@ -61,6 +62,7 @@ struct SpeedyZombie {
 	float maxHealth{ 8.f };
 	float speed{ 80.f };
 	float damage{ 4.f };
+	std::string path{ "zombie-speedy.png" };
 };
 struct HeavyZombie
 {
@@ -74,6 +76,7 @@ struct HeavyZombie
 	float speed{ 30.f };
 	float damage{ 12.f };
 	bool isBoss{ true };
+	std::string path{ "zombie-heavy.png" };
 };
 
 struct ChunkyZombie
@@ -88,6 +91,7 @@ struct ChunkyZombie
 	float speed{ 65.f };
 	float damage{ 30.f };
 	bool isBoss{ true };
+	std::string path{ "zombie-chunky.png" };
 };
 
 struct EnragedZombie
@@ -103,6 +107,7 @@ struct EnragedZombie
 	float damage{ 30.f };
 	bool isEnraged{ true };
 	bool isBoss{ true };
+	std::string path{ "zombie-enraged.png" };
 };
 
 struct RusherZombie
@@ -117,6 +122,7 @@ struct RusherZombie
 	float speed{ 150.f };
 	float damage{ 50.f };
 	bool isBoss{ true };
+	std::string path{ "zombie-rusher.png" };
 };
 
 struct TankOneZombie
@@ -131,6 +137,7 @@ struct TankOneZombie
 	float speed{ 80.f };
 	float damage{ 75.f };
 	bool isBoss{ true };
+	std::string path{ "zombie-tank-one.png" };
 };
 
 struct TankTwoZombie
@@ -146,4 +153,5 @@ struct TankTwoZombie
 	float damage{ 80.f };
 	bool isBoss{ true };
 	bool isEnraged{ true };
+	std::string path{ "zombie-tank-two.png" };
 };
