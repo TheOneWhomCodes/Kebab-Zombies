@@ -7,9 +7,9 @@
 
 #pragma region gameInformation
 
-std::string g_WindowTitle{ "DAE12E Manniues The Fried Kebab - KebabGame" };
-float g_WindowWidth{ 700.f };
-float g_WindowHeight{ 650.f };
+std::string g_WindowTitle{ "Kebab-Zombies by LuaDevs (Ismail El Ouadi & Jose Vizoso Rocha)" };
+float g_WindowWidth{ 800.f };
+float g_WindowHeight{ 800.f };
 
 #pragma endregion gameInformation
 

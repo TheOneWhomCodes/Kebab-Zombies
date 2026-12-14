@@ -373,7 +373,7 @@ void LoadWaveDisplay(const std::string& waveText)
 
 	const std::string fontPath{ "wave.ttf" };
 	const float fontSize{ 32.f };
-	const Color4f fontColor{ 1.f, 1.f, 1.f, 1.f };
+	const Color4f fontColor{ 23 / 255.f, 42 / 255.f, 65 / 255.f, 1.f };
 
 	utils::TextureFromString(waveText, fontPath, fontSize, fontColor, g_WaveDisplay);
 }
@@ -1590,7 +1590,7 @@ void LoadRegenerationStatTexture()
 }
 void LoadThornsStatTexture()
 {
-	const Color4f thornsColor{ 0.f, 0.6f, 0.2f, 1.f };
+	const Color4f thornsColor{ 0.4f, 0.6f, 0.2f, 1.f };
 
 	const int currentLevel{ g_Levels.thorns };
 	const int maxLevel{ g_MaxLevels.thorns };
@@ -1979,15 +1979,16 @@ void DrawBullets()
 				atan2f(bullet.movementDirection.y, bullet.movementDirection.x) + angleAdjustment
 			};
 
-			if (g_ShowHitbox)
-			{
-				DrawRotatingTexture(bullet.texture, bulletRect);
-				DrawEllipse(
-					bullet.position,
-					bullet.size,
-					bullet.size
-				);
-			}
+			DrawRotatingTexture(bullet.texture, bulletRect);
+
+			//if (g_ShowHitbox)
+			//{
+			//	DrawEllipse(
+			//		bullet.position,
+			//		bullet.size,
+			//		bullet.size
+			//	);
+			//}
 		}
 	}
 }
