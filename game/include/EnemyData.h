@@ -31,7 +31,6 @@ struct Enemy // to add a property, add it in structs; Enemy, your type, datakeep
 	float speed{};
 	float damage{};
 	float hitboxRadius{};
-	Rectf spriteSize{}; 
 	Point2f position{};
 	Vector2d direction{};
 	bool aimingForPlayer{ true };
@@ -51,7 +50,7 @@ struct Zombie {
 	float maxHealth{ 10.f };
 	float speed{ 40.f }; //40 og
 	float damage{ 8.f };
-	std::string path{ "zombie-normal.png" };
+	std::string path{ "assets/zombies/zombie-normal.png" };
 };
 struct SpeedyZombie {
 	std::string name{ "Speedy Zombie" };
@@ -63,7 +62,7 @@ struct SpeedyZombie {
 	float maxHealth{ 8.f };
 	float speed{ 110.f };
 	float damage{ 4.f };
-	std::string path{ "zombie-speedy.png" };
+	std::string path{ "assets/zombies/zombie-speedy.png" };
 };
 struct HeavyZombie
 {
@@ -77,7 +76,7 @@ struct HeavyZombie
 	float speed{ 30.f };
 	float damage{ 12.f };
 	bool isBoss{ true };
-	std::string path{ "zombie-heavy.png" };
+	std::string path{ "assets/zombies/zombie-heavy.png" };
 };
 
 struct ChunkyZombie
@@ -92,7 +91,7 @@ struct ChunkyZombie
 	float speed{ 65.f };
 	float damage{ 30.f };
 	bool isBoss{ true };
-	std::string path{ "zombie-chunky.png" };
+	std::string path{ "assets/zombies/zombie-chunky.png" };
 };
 
 struct SpeedyChunkyZombie
@@ -107,6 +106,8 @@ struct SpeedyChunkyZombie
 	float speed{ 110.f };
 	float damage{ 40.f };
 	bool isBoss{ true };
+	std::string path{ "assets/zombies/zombie-speedy-chunky.png" };
+
 };
 struct EnragedZombie
 {
@@ -121,7 +122,7 @@ struct EnragedZombie
 	float damage{ 30.f };
 	bool isEnraged{ true };
 	bool isBoss{ true };
-	std::string path{ "zombie-enraged.png" };
+	std::string path{ "assets/zombies/zombie-enraged.png" };
 };
 
 struct RusherZombie
@@ -136,7 +137,7 @@ struct RusherZombie
 	float speed{ 150.f };
 	float damage{ 50.f };
 	bool isBoss{ true };
-	std::string path{ "zombie-rusher.png" };
+	std::string path{ "assets/zombies/zombie-rusher.png" };
 };
 
 struct TankOneZombie
@@ -151,7 +152,7 @@ struct TankOneZombie
 	float speed{ 80.f };
 	float damage{ 75.f };
 	bool isBoss{ true };
-	std::string path{ "zombie-tank-one.png" };
+	std::string path{ "assets/zombies/zombie-tank-one.png" };
 };
 
 struct TankTwoZombie
@@ -167,5 +168,5 @@ struct TankTwoZombie
 	float damage{ 80.f };
 	bool isBoss{ true };
 	bool isEnraged{ true };
-	std::string path{ "zombie-tank-two.png" };
+	std::string path{ "assets/zombies/zombie-tank-two.png" };
 };

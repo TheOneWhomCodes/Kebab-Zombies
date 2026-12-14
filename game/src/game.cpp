@@ -520,6 +520,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_SpeedyChunkyZombieData.speed;
 		data.worthPoints = g_SpeedyChunkyZombieData.worthPoints;
 		data.isBoss = g_SpeedyChunkyZombieData.isBoss;
+		if (!TextureFromFile(g_SpeedyChunkyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_SpeedyChunkyZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::enragedZombie:
 		data.enemyName = g_EnragedZombieData.name;
@@ -1789,8 +1793,8 @@ void LoadBulletSizeStatTexture()
 
 void LoadStartScreen()
 {
-	const std::string titlePath{ "Title.png" };
-	const std::string playPath{ "Play.png" };
+	const std::string titlePath{ "assets/screens/Title.png" };
+	const std::string playPath{ "assets/screens/Play.png" };
 	
 	utils::TextureFromFile(titlePath, g_TitleScreen);
 	utils::TextureFromFile(playPath, g_PlayButton);

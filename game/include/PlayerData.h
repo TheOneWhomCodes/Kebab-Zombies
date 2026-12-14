@@ -3,7 +3,7 @@
 struct Player
 {
 	Color4f color{ 1.f, 0.4f, 0.7f, 1.f };
-	int points{0};
+	int points{100000};
 	float bulletDamage{ 8.f };
 	float thornsDamage{};
 	float defense{}; // In percent
