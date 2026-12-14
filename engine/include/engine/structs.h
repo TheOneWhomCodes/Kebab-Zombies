@@ -21,7 +21,13 @@ struct Point2f
 	float y;
 };
 
-
+struct RotRectf
+{
+	Point2f center;
+	float width;
+	float height;
+	float angle;
+};
 
 struct Rectf
 {

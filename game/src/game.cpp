@@ -17,34 +17,56 @@ void Start()
 void Draw()
 {
 	ClearBackground(0.4f, 0.4f, 0.4f); // Clear the background with a default color
-
 	DrawMap();
+
+	if (g_GameState == GameStates::inStart)
+	{
+		DisplayStartScreen();
+		return;
+	}
+	else if (g_GameState == GameStates::gameEnded)
+	{
+		DisplayEndScreen();
+		return;
+	}
+
+
 	DrawEnemies();
 	DrawPlayer();
 	DrawBullets();
 
 	DrawPlayerDirection();
 	DrawPlayerHealth();
-	DisplayWave();
 
-	if (g_InStatScreen)
+	DisplayWave();
+	DisplayPoints();
+
+	DisplayBossBars();
+
+	if (g_GameState == GameStates::checkingStats )
 	{
 		DisplayStatScreen();
 	}
+
+	DrawCursor();
 }
 
 // Handle gameplay, movement and collisions here.
 void Update(float elapsedSec)
 {
 
-	if (g_GameLost || g_GameWon || g_InStatScreen)
+	ProcessUiCooldowns(elapsedSec);
+	if (g_GameState != GameStates::resumed)
 	{
 		return;
 	}
 
+	ProcessContinuousLeftMouse();
+
 	AssignPlayerMovement();
 
 	ProcessCooldowns(elapsedSec);
+	ProcessSpecialEnemyCooldowns(elapsedSec);
 
 	UpdateEnemyPositions(elapsedSec);
 	UpdatePlayerPosition(elapsedSec);
@@ -73,26 +95,19 @@ void OnKeyDownEvent(SDL_Keycode key)
 	{
 		KillSomeone();
 	}
-	else if (key == SDLK_t)
+	if (key == SDLK_i)
 	{
-		StatePlayerPoints();
-		StatePlayerStats();
+		GiveInfo();
 	}
-	else if (key == SDLK_f)
+
+	if (key == SDLK_e)
 	{
-		g_InStatScreen = !g_InStatScreen;
+		DisableStartScreen();
 	}
-	else if (key == SDLK_UP)
+
+	if (key == SDLK_f)
 	{
-		UpgradePlayerDamage();
-	}
-	else if (key == SDLK_RIGHT)
-	{
-		UpgradePlayerBulletSize();
-	}
-	else if (key == SDLK_LEFT)
-	{
-		UpgradePlayerSpeed();
+		ToggleStatScreen();
 	}
 	if (key == SDLK_g)
 	{
@@ -118,14 +133,15 @@ void OnMouseMotionEvent(const SDL_MouseMotionEvent& e)
 // Called once when a mouse button is pressed.
 void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 {
-
-	if (g_InStatScreen)
+	if (g_GameState == GameStates::checkingStats)
 	{
+		PressedUpgradeButton();
 		return;
 	}
 
 	if (e.button == SDL_BUTTON_LEFT)
 	{
+		g_HoldingLeftMouse = true;
 		AddBulletEntry();
 		
 	}
@@ -134,6 +150,11 @@ void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 // Called once when a mouse button is released.
 void OnMouseUpEvent(const SDL_MouseButtonEvent& e)
 {
+
+	if (e.button == SDL_BUTTON_LEFT)
+	{
+		g_HoldingLeftMouse = false;
+	}
 }
 
 #pragma endregion inputHandling
@@ -183,11 +204,21 @@ void InitializeGame()
 	LoadMapTextures();
 	CreateSpawnpoints();
 	LoadUpgradeTextures();
+	//Hide Cursor
+	SDL_ShowCursor(SDL_DISABLE);
+	if (TextureFromFile("cursor.png", g_CursorTexture))
+	{
+		std::cout << "Error loading cursor texture." << "\n";
+	};
+	LoadStartScreen();
 }
 void InitializePlayer()
 {
 	g_Player.position.x = g_WindowWidth / 2;
 	g_Player.position.y = g_WindowHeight / 2;
+
+	const std::string path{ "player.png" };
+	TextureFromFile(path, g_PlayerTexture);
 }
 void CountTotalEnemiesPerWave()
 {
@@ -241,7 +272,7 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 	if (!isRowWall && !isColWall)
 	{
 		const int mostMiddleIndex{ (((g_GridRows / 2) * g_GridCols) + g_GridCols / 2) };
-		const int spawnZoneRange{ 3 }; // example row: 0 1 3 4 5 , middle is 3, then the indexes to the left and right
+		const int spawnZoneRange{ 11 }; // example row: 0 1 3 4 5 , middle is 3, then the indexes to the left and right
 		// are invalid spawnpoints, because our spawnZoneRange is 2
 		const int startIndexPlayerZone{ (mostMiddleIndex - spawnZoneRange) - g_GridCols };
 		const int endIndexPlayerZone{ (mostMiddleIndex + spawnZoneRange) + g_GridCols };
@@ -260,32 +291,39 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 }
 void LoadMapTextures()
 {
-	const int collThreshold{ g_WallThickness };
-	const int rowThreshold{ g_WallThickness };
+	//const int collThreshold{ g_WallThickness };
+	//const int rowThreshold{ g_WallThickness };
 
-	const int mirrorColThreshold{ g_GridCols - collThreshold };
-	const int mirrorRowThreshold{ g_GridRows - rowThreshold };
-	// how many tiles need to pass before you start drawing sand
-	
-	for (int row{}; row < g_GridRows; ++row)
+	//const int mirrorColThreshold{ g_GridCols - collThreshold };
+	//const int mirrorRowThreshold{ g_GridRows - rowThreshold };
+	//// how many tiles need to pass before you start drawing sand
+	//
+	//for (int row{}; row < g_GridRows; ++row)
+	//{
+	//	for (int col{}; col < g_GridCols; ++col)
+	//	{
+	//		const int index{ (row * g_GridCols) + col };
+
+	//		std::string filePath{ "sandy.jpg" };
+	//		if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
+	//		{
+	//			filePath = "wall.jpg";
+	//		}
+
+	//		const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
+	//		if (!loaded)
+	//		{
+	//			std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
+	//		}
+
+	//	}
+	//}
+
+	const std::string path{ "map-v1.png" };
+	const bool mapLoaded{ utils::TextureFromFile(path, g_BackgroundTexture) };
+	if (!mapLoaded)
 	{
-		for (int col{}; col < g_GridCols; ++col)
-		{
-			const int index{ (row * g_GridCols) + col };
-
-			std::string filePath{ "sandy.jpg" };
-			if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
-			{
-				filePath = "wall.jpg";
-			}
-
-			const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
-			if (!loaded)
-			{
-				std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
-			}
-
-		}
+		std::cout << "Failed to load texture: " << path << "\n";
 	}
 
 }
@@ -323,8 +361,9 @@ void IsWaveCleared()
 	}
 	else
 	{
-		std::cout << "U won wooo \n";
-		g_GameWon = true;
+		//g_GameWon = true;
+		LoadEndScreen(true);
+		g_GameState = GameStates::gameEnded;
 	}
 }
 void LoadWaveDisplay(const std::string& waveText)
@@ -384,10 +423,17 @@ int CreateEnemy(Enemy waveEnemyArray[], EnemyTypes givenType, int amountWanted, 
 	for (int i{}; i < amountWanted; ++i)
 	{
 		const int index{ startIndex + i };
-		Enemy newEnemy{};
-		newEnemy = data;
 
-		waveEnemyArray[index] = newEnemy;
+		if (data.isBoss)
+		{
+			AddBossEnemy(index, data.enemyName);
+			RemoveBossTag(givenType);
+		}
+		if (data.isEnraged)
+		{
+			AddSpecialEnemy(index);
+		}
+		waveEnemyArray[index] = data;
 	}
 
 	const int lastIndex{ startIndex + amountWanted };
@@ -400,6 +446,7 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 	{
 	case EnemyTypes::zombie:
 		data.enemyName = g_ZombieData.name;
+		data.identifier = g_ZombieData.identifier;
 		data.hitboxRadius = g_ZombieData.hitboxRadius;
 		data.color = g_ZombieData.color;
 		data.damage = g_ZombieData.damage;
@@ -407,10 +454,15 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_ZombieData.maxHealth;
 		data.speed = g_ZombieData.speed;
 		data.worthPoints = g_ZombieData.worthPoints;
+		if (!TextureFromFile(g_ZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_ZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::speedyZombie:
 		data.enemyName = g_SpeedyZombieData.name;
+		data.identifier = g_SpeedyZombieData.identifier;
 		data.hitboxRadius = g_SpeedyZombieData.hitboxRadius;
 		data.color = g_SpeedyZombieData.color;
 		data.damage = g_SpeedyZombieData.damage;
@@ -418,9 +470,14 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_SpeedyZombieData.maxHealth;
 		data.speed = g_SpeedyZombieData.speed;
 		data.worthPoints = g_SpeedyZombieData.worthPoints;
+		if (!TextureFromFile(g_SpeedyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_SpeedyZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::heavyZombie:
 		data.enemyName = g_HeavyZombieData.name;
+		data.identifier = g_HeavyZombieData.identifier;
 		data.hitboxRadius = g_HeavyZombieData.hitboxRadius;
 		data.color = g_HeavyZombieData.color;
 		data.damage = g_HeavyZombieData.damage;
@@ -428,8 +485,113 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_HeavyZombieData.maxHealth;
 		data.speed = g_HeavyZombieData.speed;
 		data.worthPoints = g_HeavyZombieData.worthPoints;
+		data.isBoss = g_HeavyZombieData.isBoss;
+		if (!TextureFromFile(g_HeavyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_HeavyZombieData.path << "\n";
+		}
 		break;
 
+	case EnemyTypes::chunkyZombie:
+		data.enemyName = g_ChunkyZombieData.name;
+		data.identifier = g_ChunkyZombieData.identifier;
+		data.hitboxRadius = g_ChunkyZombieData.hitboxRadius;
+		data.color = g_ChunkyZombieData.color;
+		data.damage = g_ChunkyZombieData.damage;
+		data.health = g_ChunkyZombieData.maxHealth;
+		data.maxHealth = g_ChunkyZombieData.maxHealth;
+		data.speed = g_ChunkyZombieData.speed;
+		data.worthPoints = g_ChunkyZombieData.worthPoints;
+		data.isBoss = g_ChunkyZombieData.isBoss;
+		if (!TextureFromFile(g_ChunkyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_ChunkyZombieData.path << "\n";
+		}
+		break;
+
+	case EnemyTypes::speedyChunkyZombie:
+		data.enemyName = g_SpeedyChunkyZombieData.name;
+		data.identifier = g_SpeedyChunkyZombieData.identifier;
+		data.hitboxRadius = g_SpeedyChunkyZombieData.hitboxRadius;
+		data.color = g_SpeedyChunkyZombieData.color;
+		data.damage = g_SpeedyChunkyZombieData.damage;
+		data.health = g_SpeedyChunkyZombieData.maxHealth;
+		data.maxHealth = g_SpeedyChunkyZombieData.maxHealth;
+		data.speed = g_SpeedyChunkyZombieData.speed;
+		data.worthPoints = g_SpeedyChunkyZombieData.worthPoints;
+		data.isBoss = g_SpeedyChunkyZombieData.isBoss;
+		if (!TextureFromFile(g_SpeedyChunkyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_SpeedyChunkyZombieData.path << "\n";
+		}
+		break;
+	case EnemyTypes::enragedZombie:
+		data.enemyName = g_EnragedZombieData.name;
+		data.identifier = g_EnragedZombieData.identifier;
+		data.hitboxRadius = g_EnragedZombieData.hitboxRadius;
+		data.color = g_EnragedZombieData.color;
+		data.damage = g_EnragedZombieData.damage;
+		data.health = g_EnragedZombieData.maxHealth;
+		data.maxHealth = g_EnragedZombieData.maxHealth;
+		data.speed = g_EnragedZombieData.speed;
+		data.worthPoints = g_EnragedZombieData.worthPoints;
+		data.isEnraged = g_EnragedZombieData.isEnraged;
+		if (!TextureFromFile(g_EnragedZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_EnragedZombieData.path << "\n";
+		}
+		break;
+
+	case EnemyTypes::rusherZombie:
+		data.enemyName = g_RusherZombieData.name;
+		data.identifier = g_RusherZombieData.identifier;
+		data.hitboxRadius = g_RusherZombieData.hitboxRadius;
+		data.color = g_RusherZombieData.color;
+		data.damage = g_RusherZombieData.damage;
+		data.health = g_RusherZombieData.maxHealth;
+		data.maxHealth = g_RusherZombieData.maxHealth;
+		data.speed = g_RusherZombieData.speed;
+		data.worthPoints = g_RusherZombieData.worthPoints;
+		data.isBoss = g_RusherZombieData.isBoss;
+		if (!TextureFromFile(g_RusherZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_RusherZombieData.path << "\n";
+		}
+		break;
+
+	case EnemyTypes::tankOneZombie:
+		data.enemyName = g_TankOneZombieData.name;
+		data.identifier = g_TankOneZombieData.identifier;
+		data.hitboxRadius = g_TankOneZombieData.hitboxRadius;
+		data.color = g_TankOneZombieData.color;
+		data.damage = g_TankOneZombieData.damage;
+		data.health = g_TankOneZombieData.maxHealth;
+		data.maxHealth = g_TankOneZombieData.maxHealth;
+		data.speed = g_TankOneZombieData.speed;
+		data.worthPoints = g_TankOneZombieData.worthPoints;
+		data.isBoss = g_TankOneZombieData.isBoss;
+		if (!TextureFromFile(g_TankOneZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_TankOneZombieData.path << "\n";
+		}
+		break;
+	case EnemyTypes::tankTwoZombie:
+		data.enemyName = g_TankTwoZombieData.name;
+		data.identifier = g_TankTwoZombieData.identifier;
+		data.hitboxRadius = g_TankTwoZombieData.hitboxRadius;
+		data.color = g_TankTwoZombieData.color;
+		data.damage = g_TankTwoZombieData.damage;
+		data.health = g_TankTwoZombieData.maxHealth;
+		data.maxHealth = g_TankTwoZombieData.maxHealth;
+		data.speed = g_TankTwoZombieData.speed;
+		data.worthPoints = g_TankTwoZombieData.worthPoints;
+		data.isBoss = g_TankTwoZombieData.isBoss;
+		data.isEnraged = g_TankTwoZombieData.isEnraged;
+		if (!TextureFromFile(g_TankTwoZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_TankTwoZombieData.path << "\n";
+		}
+		break;
 	default:
 		break;
 	}
@@ -450,9 +612,12 @@ void UpdateEnemyDirections()
 
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
-		if (g_pCurrentLoadedEnemies[idx].health > 0 && g_pCurrentSpawnedEnemies[idx])
+		Enemy& currentEnemy{ g_pCurrentLoadedEnemies[idx] };
+		bool isSpawned{ g_pCurrentSpawnedEnemies[idx] };
+
+		if (currentEnemy.health > 0 && isSpawned && currentEnemy.aimingForPlayer)
 		{
-			const Point2f currentEnemyCenter{g_pCurrentLoadedEnemies[idx].position};
+			const Point2f currentEnemyCenter{ currentEnemy.position};
 
 			float distance{ utils::GetDistance(playerPosition, currentEnemyCenter) };
 
@@ -460,7 +625,7 @@ void UpdateEnemyDirections()
 			const float dY{ playerPosition.y - currentEnemyCenter.y };
 
 			Vector2d directionVector{ dX / distance, dY / distance };
-			g_pCurrentLoadedEnemies[idx].direction = directionVector;
+			currentEnemy.direction = directionVector;
 
 		}
 	}
@@ -482,7 +647,10 @@ void UpdateEnemyPositions(float elapsedSec)
 	// Collision corrections are done, now update enemy move direction
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
-		if (g_pCurrentLoadedEnemies[idx].health > 0 && g_pCurrentSpawnedEnemies[idx])
+		Enemy& currentEnemy{ g_pCurrentLoadedEnemies[idx] };
+		bool isSpawned{ g_pCurrentSpawnedEnemies[idx] };
+
+		if (currentEnemy.health > 0 && isSpawned)
 		{
 
 			UpdateEnemyDirections();
@@ -547,6 +715,20 @@ void ProcessCooldowns(float elapsedSec)
 			g_ShootTimer = updatedTimer;
 		}
 	}
+	if (g_CanPlayerRegen)
+	{
+		const float updatedTimer{ g_RegenTimer + elapsedSec };
+		if (g_RegenerationCooldown - updatedTimer < 0.0001f)
+		{
+			g_RegenTimer = 0.f;
+			HealPlayer(g_Player.regeneration);
+		}
+		else
+		{
+			g_RegenTimer = updatedTimer;
+		}
+	}
+
 	if (g_WaveEnded)
 	{
 		const float updatedTimer{ g_WaveTimer + elapsedSec };
@@ -602,6 +784,8 @@ void DamageEnemy(Enemy& enemy, float damage)
 
 	enemy.health -= damage;
 	IndicateDamagedEnemy(enemy);
+
+
 }
 void IndicateDamagedEnemy(Enemy& enemy)
 {
@@ -619,10 +803,15 @@ void DamagePlayer(float damage)
 {
 	if (!g_IsPlayerInvincible)
 	{
-		const float newHealth{ g_Player.health -= damage };
+		const float defensePercent{ (g_Player.defense / 100) };
+		const float nerfedDamage{ damage * (1 - defensePercent) };
+
+		const float newHealth{ g_Player.health - nerfedDamage };
 		if (newHealth <= 0)
 		{
-			g_GameLost = true;
+			g_Player.health = 0.f;
+			g_GameState = GameStates::gameEnded;
+			LoadEndScreen(false);
 			return;
 		}
 
@@ -630,6 +819,16 @@ void DamagePlayer(float damage)
 		g_IsPlayerInvincible = true;
 	}
 
+}
+void HealPlayer(float heal)
+{
+	float newHealth{ g_Player.health + heal };
+
+	if (newHealth > g_Player.maxHealth)
+	{
+		newHealth = g_Player.maxHealth;
+	}
+	g_Player.health = newHealth;
 }
 
 void AssignPlayerMovement()
@@ -700,19 +899,25 @@ void AddBulletEntry()
 	}
 
 	g_IsAllowedToShoot = false;
-	const float bulletSpeed{ 170.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
+	const float bulletSpeed{ 1000.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
 	if (g_BulletsOnScreen >= g_MaxBulletsOnScreen)
 	{
 		RemoveBulletEntries();
-		//ResizeBulletArray();
 	}
 	
+	Bullet& newBullet{ g_Bullets[g_BulletsOnScreen] };
+
 	g_IsBulletFired = true;
-	g_Bullets[g_BulletsOnScreen].damage = g_Player.bulletDamage;
-	g_Bullets[g_BulletsOnScreen].size = g_Player.bulletSize;
-	g_Bullets[g_BulletsOnScreen].speed = bulletSpeed;
-	g_Bullets[g_BulletsOnScreen].position = g_Player.position;
-	g_Bullets[g_BulletsOnScreen].movementDirection = g_Player.lookDirection;
+	newBullet.damage = g_Player.bulletDamage;
+	newBullet.size = g_Player.bulletSize;
+	newBullet.speed = bulletSpeed;
+	newBullet.position = g_Player.position;
+	newBullet.movementDirection = g_Player.lookDirection;
+
+	if (!TextureFromFile(g_BulletTexturePath, newBullet.texture))
+	{
+		std::cout << "Error loading texture: " << g_BulletTexturePath << "\n";
+	}
 
 	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
 	++g_BulletsOnScreen;
@@ -802,18 +1007,22 @@ void ProcessBulletsLifetime(float elapsedSec)
 	}
 	g_IsBulletFired = foundBulletFired;
 }
-//
-//bool CheckBulletToEnemy(int enemyIndex, int bulletIndex)
-//{
-//	const Point2f enemyPosition{ g_pCurrentLoadedEnemies[enemyIndex].position };
-//	const float enemyHitbox{ g_pCurrentLoadedEnemies[enemyIndex].hitboxRadius };
-//
-//	const Point2f bulletPosition{ g_Bullets[bulletIndex].position };
-//	const float bulletHitbox{ g_Bullets[bulletIndex].size };
-//	return utils::AreEllipsesOverlapping(enemyPosition, enemyHitbox, bulletPosition, bulletHitbox);
-//} 
+
 
 //------------------------------------------ GAMEPLAY FUNCTIONS
+void ProcessContinuousLeftMouse()
+{
+	if (g_HoldingLeftMouse)
+	{
+		if (g_Levels.firerate >= g_MaxLevels.firerate)
+		{
+			AddBulletEntry();
+		}
+
+
+	}
+}
+
 void AwardPlayerPoints(int points)
 {
 	g_Player.points += points;
@@ -821,19 +1030,26 @@ void AwardPlayerPoints(int points)
 }
 void UpgradePlayerDamage()
 {
-	if ((g_Player.points < g_CurrentPrices.damage) || (g_Levels.damage >= g_MaxLevels.damage))
+
+	const int basePrice{ g_BasePrices.damage };
+	const int currentPrice{ g_CurrentPrices.damage };
+
+	const int currentLevel{ g_Levels.damage };
+	const int maxLevel{ g_MaxLevels.damage };
+
+	if ((g_Player.points < currentPrice) || (currentLevel >= maxLevel))
 	{
 		return;
 	}
 	
-	const float damageIncrease{ 5.f };
+	const float damageIncrease{ 6.f };
 
-	g_Player.points -= g_CurrentPrices.damage;
+	g_Player.points -= currentPrice;
 	g_Player.bulletDamage += damageIncrease;
 	++g_Levels.damage;
 
 	const int newPrice{
-		g_BasePrices.damage + g_BasePrices.damage * (g_Levels.damage * g_Levels.damage / 10)
+		basePrice + (basePrice * (currentLevel * currentLevel)) / 3
 	};
 
 	g_CurrentPrices.damage = newPrice;
@@ -841,139 +1057,774 @@ void UpgradePlayerDamage()
 	LoadDamageStatTexture();
 	LoadPointsStatTexture();
 }
-void UpgradePlayerSpeed()
+void UpgradePlayerRegeneration()
 {
-	if (g_Player.points < g_CurrentPrices.speed || g_Levels.speed >= g_MaxLevels.speed)
+	const int basePrice{ g_BasePrices.regeneration };
+	const int currentPrice{ g_CurrentPrices.regeneration };
+
+	const int currentLevel{ g_Levels.regeneration };
+	const int maxLevel{ g_MaxLevels.regeneration };
+
+	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
 	{
 		return;
 	}
-	const float speedIncrease{ 15.f };
 
-	g_Player.points -= g_CurrentPrices.speed;
-	g_Player.speed += speedIncrease;
-	++g_Levels.speed;
+	if (currentLevel == 0)
+	{
+		g_CanPlayerRegen = true;
+	}
+
+	const float regenIncrease{ 1.f };
+
+	g_Player.points -= currentPrice;
+	g_Player.regeneration += regenIncrease;
+	++g_Levels.regeneration;
+
+	
+	const int newPrice{
+	basePrice + (basePrice * (currentLevel * currentLevel) / 5)
+	};
+
+	g_CurrentPrices.regeneration = newPrice;
+
+	LoadRegenerationStatTexture();
+	LoadPointsStatTexture();
+
+}
+void UpgradePlayerThorns()
+{
+	const int basePrice{ g_BasePrices.thorns };
+	const int currentPrice{ g_CurrentPrices.thorns };
+
+	const int currentLevel{ g_Levels.thorns };
+	const int maxLevel{ g_MaxLevels.thorns };
+
+	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
+	{
+		return;
+	}
+
+	const float thornsIncrease{ 8.f };
+
+	g_Player.points -= currentPrice;
+	g_Player.thornsDamage += thornsIncrease; 
+	++g_Levels.thorns;
+
 
 	const int newPrice{
-		g_BasePrices.speed + g_BasePrices.speed * (g_Levels.speed * g_Levels.speed / 10)
+		basePrice + (basePrice * (currentLevel * currentLevel)) / 3
+	};
+
+	g_CurrentPrices.thorns = newPrice;
+
+	LoadThornsStatTexture(); 
+	LoadPointsStatTexture();
+}
+void UpgradePlayerDefense()
+{
+	const int basePrice{ g_BasePrices.defense };
+	const int currentPrice{ g_CurrentPrices.defense };
+
+	const int currentLevel{ g_Levels.defense };
+	const int maxLevel{ g_MaxLevels.defense };
+
+	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
+	{
+		return;
+	}
+
+
+	const float defenseIncrease{ 10.f };
+
+	g_Player.points -= currentPrice;
+	g_Player.defense += defenseIncrease;
+	++g_Levels.defense;
+
+
+	const int newPrice{
+	basePrice + (basePrice * (currentLevel * currentLevel)) / 4
+	};
+
+	g_CurrentPrices.defense = newPrice;
+
+	LoadDefenseStatTexture();
+	LoadPointsStatTexture();
+}
+void UpgradePlayerSpeed()
+{
+	const int basePrice{ g_BasePrices.speed };
+	const int currentPrice{ g_CurrentPrices.speed };
+
+	const int currentLevel{ g_Levels.speed };
+	const int maxLevel{ g_MaxLevels.speed };
+	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
+	{
+		return;
+	}
+
+	g_Player.points -= currentPrice;
+
+	const int newPrice{
+	basePrice + (basePrice * (currentLevel * currentLevel) / 3)
 	};
 
 	g_CurrentPrices.speed = newPrice;
+
+	const float speedIncrease{ 15.f };
+	g_Player.speed += speedIncrease;
+	++g_Levels.speed;
+
 	LoadSpeedStatTexture();
 	LoadPointsStatTexture();
 }
 void UpgradePlayerBulletSize()
 {
-	if (g_Player.points < g_CurrentPrices.bulletSize || g_Levels.bulletSize >= g_MaxLevels.bulletSize)
+	const int basePrice{ g_BasePrices.bulletSize };
+	const int currentPrice{ g_CurrentPrices.bulletSize };
+
+	const int currentLevel{ g_Levels.bulletSize };
+	const int maxLevel{ g_MaxLevels.bulletSize };
+	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
 	{
 		return;
 	}
-	const float bulletSizeIncrease{ 3.f };
 
-	g_Player.points -= g_CurrentPrices.bulletSize;
-	g_Player.bulletSize += bulletSizeIncrease;
-	++g_Levels.bulletSize;
+	g_Player.points -= currentPrice;
 
 	const int newPrice{
-		g_BasePrices.bulletSize + g_BasePrices.bulletSize * (g_Levels.bulletSize * g_Levels.bulletSize / 10)
+	basePrice + (basePrice * (currentLevel * currentLevel)) / 4
 	};
 
 	g_CurrentPrices.bulletSize = newPrice;
+
+	const float bulletSizeIncrease{ 2.f };
+	g_Player.bulletSize += bulletSizeIncrease;
+	++g_Levels.bulletSize;
+
 	LoadBulletSizeStatTexture();
 	LoadPointsStatTexture();
+}
+void UpgradePlayerFirerate()
+{
+	const int basePrice{ g_BasePrices.firerate };
+	const int currentPrice{ g_CurrentPrices.firerate };
+
+	const int currentLevel{ g_Levels.firerate };
+	const int maxLevel{ g_MaxLevels.firerate };
+
+	if ((g_Player.points < currentPrice) || currentLevel >= maxLevel)
+	{
+		return;
+	}
+
+	g_Player.points -= currentPrice;
+
+	const int newPrice{
+	basePrice + (basePrice * (currentLevel * currentLevel))
+	};
+
+	g_CurrentPrices.firerate = newPrice;
+
+	const float firerateDecrease{ 0.05f };
+
+	g_Player.firerate -= firerateDecrease;
+	++g_Levels.firerate;
+
+	LoadFirerateStatTexture();
+	LoadPointsStatTexture();
+}
+
+void PressedUpgradeButton()
+{
+
+	const float positionX{ g_WindowWidth / 2 };
+	const float positionY{ g_WindowHeight * 0.07f };
+	const float pricePadding{ 20.f }; 
+	const float statPadding{ 10.f };
+	//------------------------- Must ALL be constant for Drawing!
+
+	for (int idx{}; idx < g_AmountPlayerStats; ++idx)
+	{
+		const Point2f pointOne{
+			positionX - (g_Stats[idx].width / 2) + g_Stats[idx].width + pricePadding,
+			positionY + (g_Stats[idx].height * idx) + statPadding
+		};
+
+		const Point2f pointTwo
+		{
+			pointOne.x + g_UpgradeCosts[idx].width,
+			pointOne.y + g_UpgradeCosts[idx].height
+		};
+
+		const bool inbetweenHorizontal{ pointOne.x <= g_MousePosition.x && g_MousePosition.x <= pointTwo.x };
+		const bool inbetweenVertical{ pointOne.y <= g_MousePosition.y && g_MousePosition.y <= pointTwo.y };
+
+		if (inbetweenHorizontal && inbetweenVertical)
+		{
+			UpgradePlayerStat(idx);
+			//std::cout << "Pressed the button with index; " << idx << "\n";
+			return;
+		}
+	}
+}
+void UpgradePlayerStat(int statIndex)
+{
+	const StatOrder upgradedStat{ static_cast<StatOrder>(statIndex) };
+
+	switch (upgradedStat)
+	{
+	case StatOrder::damage:
+		UpgradePlayerDamage();
+		break;
+	case StatOrder::regeneration:
+		UpgradePlayerRegeneration();
+		break;
+	case StatOrder::thorns:
+		UpgradePlayerThorns();
+		break;
+	case StatOrder::defense:
+		UpgradePlayerDefense();
+		break;
+	case StatOrder::speed:
+		UpgradePlayerSpeed();
+		break;
+	case StatOrder::firerate:
+		UpgradePlayerFirerate();
+		break;
+	case StatOrder::bulletSize:
+		UpgradePlayerBulletSize();
+		break;
+		 
+	default:
+		break;
+	}
+}
+
+void AddBossEnemy(int enemyIndex, std::string& bossName)
+{
+	if (g_BossesSpawned >= g_MaxBossEnemies) //Renam
+	{
+		return;
+	}
+
+	const Color4f bossNameColor{ 1.f, 1.f, 1.f, 0.6f };
+	const int fontSize{ 24 };
+
+
+	if (g_BossNameTextures[g_BossesSpawned].width != 0)
+	{
+		utils::DeleteTexture(g_BossNameTextures[g_BossesSpawned]);
+	}
+	utils::TextureFromString(bossName, g_BossFont, fontSize, bossNameColor, g_BossNameTextures[g_BossesSpawned]);
+	
+	g_BossEnemies[g_BossesSpawned] = enemyIndex;
+	++g_BossesSpawned;
+}
+void RemoveBossTag(EnemyTypes& givenType)
+{
+
+	switch (givenType)
+	{
+	case EnemyTypes::heavyZombie:
+		g_HeavyZombieData.isBoss = false;
+		break;
+
+	case EnemyTypes::chunkyZombie:
+		g_ChunkyZombieData.isBoss = false;
+		break;
+
+	case EnemyTypes::speedyChunkyZombie:
+		g_SpeedyChunkyZombieData.isBoss = false;
+		break;
+
+	default:
+		break;
+	}
+}	
+
+void AddSpecialEnemy(int enemyIndex)
+{
+
+	if (g_AmountSpecialEnemies >= g_MaxSpecialEnemies)
+	{
+		return;
+	}
+
+	const float startCooldown{ 8.f };
+
+	g_SpecialEnemies[g_AmountSpecialEnemies] = enemyIndex;
+	g_CooldownsSpecialEnemies[g_AmountSpecialEnemies] = startCooldown;
+
+	++g_AmountSpecialEnemies;
+
+}
+void ProcessSpecialEnemyCooldowns(float elapsedSec)
+{
+
+	if (g_AmountSpecialEnemies <= 0)
+	{
+		return;
+	}
+
+	for (int idx{}; idx < g_AmountSpecialEnemies; ++idx)
+	{
+		const int enemyIndex{ g_SpecialEnemies[idx] };
+		if (enemyIndex != -1)
+		{
+			bool isEnemySpawned{ g_pCurrentSpawnedEnemies[enemyIndex] };
+			if (isEnemySpawned)
+			{
+				float& cooldownSpecialEnemy{ g_CooldownsSpecialEnemies[idx] };
+				if (cooldownSpecialEnemy > 0.0001f)
+				{
+					cooldownSpecialEnemy -= elapsedSec;
+				}
+				else
+				{	
+					Enemy& currentSpecialEnemy{ g_pCurrentLoadedEnemies[enemyIndex] };
+
+					const bool toggledAbility{ !currentSpecialEnemy.isUsingAbility };
+					currentSpecialEnemy.isUsingAbility = toggledAbility;
+
+					ActivateSpecialEnemyAbility(currentSpecialEnemy);
+					g_CooldownsSpecialEnemies[idx] = g_SpecialEnemyCooldown;
+
+					
+			
+				}
+
+			}
+
+			
+		}
+	}
+}
+void ActivateSpecialEnemyAbility(Enemy& givenEnemy)
+{
+	if (givenEnemy.isEnraged) // Now check what special ability they have!
+	{
+		ToggleEnragedZombie(givenEnemy);
+	}
+}
+
+void ToggleEnragedZombie(Enemy& givenEnemy)
+{
+	const float damageMultiplier{ 2.f };
+	const float speedMultiplier{ 3.f };
+	if (givenEnemy.isUsingAbility)
+	{
+		givenEnemy.damage *= damageMultiplier;
+		givenEnemy.speed *= speedMultiplier;
+		givenEnemy.aimingForPlayer = false;
+	}
+	else
+	{
+		givenEnemy.damage /= damageMultiplier;
+		givenEnemy.speed /= speedMultiplier;
+		givenEnemy.aimingForPlayer = true;
+	}
 }
 
 //------------------------------------------ UI FUNCTIONS
-void LoadUpgradeTextures()
+void ToggleStatScreen()
 {
+	if (g_GameState == GameStates::inStart)
+	{
+		return;
+	}
 
-	//const std::string filePath{ "upgradeButton.png" };
-
-	//for (int idx{}; idx < (g_AmountPlayerStats - 1); ++idx)
-	//{
-	//	utils::TextureFromFile(filePath, g_UpgradeButtons[idx]);
-	//}
-
-	LoadPointsStatTexture();
-	LoadDamageStatTexture();
-	LoadSpeedStatTexture();
-	LoadBulletSizeStatTexture();
+	if (g_GameState == GameStates::resumed)
+	{
+		g_GameState = GameStates::checkingStats;
+	}
+	else
+	{
+		g_GameState = GameStates::resumed;
+	}
+	
 }
+void DisableStartScreen()
+{
+	if (g_GameState == GameStates::inStart)
+	{
+		g_GameState = GameStates::resumed;
+	}
+}
+void ProcessUiCooldowns(float elapsedSec)
+{
+	if (g_GameState == GameStates::inStart)
+	{
+		const float updatedTimer{ g_FlashPlayButtonTimer + elapsedSec };
+		if (g_FlashPlayButtonCooldown - updatedTimer < 0.0001f)
+		{
+			g_FlashPlayButtonTimer = 0.f;
+			g_CanFlashPlayButton = !g_CanFlashPlayButton;
+		}
+		else
+		{
+			g_FlashPlayButtonTimer = updatedTimer;
+		}
+
+	}
+}
+
 void LoadPointsStatTexture()
 {
 	const std::string fontName{ "wave.ttf" };
 	const float fontSize{ 30.f };
 	const Color4f pointsColor{ 0.5f, 0.6f, 0.f, 1.f };
 
-	if (g_Stats[0].width != 0) // If the first guy got data, then all them do, SCRAMM
+	if (g_PointsTexture.width != 0)
 	{
-		utils::DeleteTexture(g_Stats[0]);
+		utils::DeleteTexture(g_PointsTexture);
 	}
 
 	const std::string pointsMessage{ "Points: " + std::to_string(static_cast<int>(g_Player.points)) };
-	utils::TextureFromString(pointsMessage, fontName, fontSize, pointsColor, g_Stats[0]);
+	utils::TextureFromString(pointsMessage, fontName, fontSize, pointsColor, g_PointsTexture);
 
+}
+void LoadUpgradeTextures()
+{
+	LoadPointsStatTexture();
+	LoadDamageStatTexture();
+	LoadRegenerationStatTexture();
+	LoadThornsStatTexture();
+	LoadDefenseStatTexture();
+	LoadSpeedStatTexture();
+	LoadBulletSizeStatTexture();
+	LoadFirerateStatTexture();
 }
 void LoadDamageStatTexture()
 {
-	const float fontSize{ 30.f };
 
+	const int currentLevel{ g_Levels.damage };
+	const int maxLevel{ g_MaxLevels.damage };
+
+
+	const int currentPrice{ g_CurrentPrices.damage };
+	const int statValue{ static_cast<int>(g_Player.bulletDamage) };
+	
 	const Color4f damageColor{ 0.8f, 0.f, 0.f, 1.f };
 	const Color4f priceColor{ 0.13f, 0.55f, 0.34f, 1.f };
 
-	std::string damageMessage{ };
+	std::string statMessage{ };
 	std::string priceMessage{ };
-	if (g_Stats[1].width != 0) 
-	{
-		utils::DeleteTexture(g_Stats[1]);
-	}
-	damageMessage += "LVL " + std::to_string(static_cast<int>(g_Levels.damage));
-	damageMessage += " Damage: " + std::to_string(static_cast<int>(g_Player.bulletDamage));
-	priceMessage = "Cost: " + std::to_string(g_CurrentPrices.damage);
+	statMessage.reserve(50);
 
-	utils::TextureFromString(damageMessage, g_StatsFont, fontSize, damageColor, g_Stats[1]);
-	utils::TextureFromString(priceMessage, g_StatsFont, fontSize, priceColor, g_UpgradeCosts[0]);
+	const int textureIndex{ static_cast<int>(StatOrder::damage) };
+
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+
+	std::string level{"MAX"};
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(currentLevel);
+
+		const std::string price{ std::to_string(currentPrice) };
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+
+	const std::string stat{ std::to_string(statValue) };
+	statMessage += "LVL " + level;
+	statMessage += " Damage: " + stat;
+
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, damageColor, g_Stats[textureIndex]);
+}
+void LoadRegenerationStatTexture()
+{
+	const Color4f regenColor{ 0.4f, 0.f, 0.4f, 1.f };
+
+	const int currentLevel{ g_Levels.regeneration };
+	const int maxLevel{ g_MaxLevels.regeneration };
+
+
+	const int currentPrice{ g_CurrentPrices.regeneration };
+	const int statValue{ static_cast<int>(g_Player.regeneration) };
+
+
+	std::string statMessage{};
+	std::string priceMessage{};
+
+	const int textureIndex{ static_cast<int>(StatOrder::regeneration) };
+
+	statMessage.reserve(50);
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+
+	std::string level{ "MAX" };
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(static_cast<int>(currentLevel));
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+
+	const std::string stat{ std::to_string(statValue) };
+
+	statMessage += "LVL " + level;
+	statMessage += " Regeneration: " + stat;
+	
+
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, regenColor, g_Stats[textureIndex]);
+
+}
+void LoadThornsStatTexture()
+{
+	const Color4f thornsColor{ 0.f, 0.6f, 0.2f, 1.f };
+
+	const int currentLevel{ g_Levels.thorns };
+	const int maxLevel{ g_MaxLevels.thorns };
+
+
+	const int currentPrice{ g_CurrentPrices.thorns };
+	const int statValue{ static_cast<int>(g_Player.thornsDamage) };
+
+	std::string statMessage{};
+	std::string priceMessage{};
+
+	statMessage.reserve(50);
+	const int textureIndex{ static_cast<int>(StatOrder::thorns) };
+
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+
+	std::string level{ "MAX" };
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+
+	const std::string stat{ std::to_string(statValue) };
+
+	statMessage += "LVL " + level;
+	statMessage += " Thorns: " + stat;
+
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, thornsColor, g_Stats[textureIndex]);
+}
+void LoadDefenseStatTexture()
+{
+	const Color4f defenseColor{ 0.3f, 0.3f, 0.3f, 1.f };
+
+	const int currentLevel{ g_Levels.defense };
+	const int maxLevel{ g_MaxLevels.defense };
+
+
+	const int currentPrice{ g_CurrentPrices.defense };
+	const int statValue{ static_cast<int>(g_Player.defense) };
+
+	std::string statMessage{};
+	std::string priceMessage{};
+
+	statMessage.reserve(50);
+	const int textureIndex{ static_cast<int>(StatOrder::defense) };
+
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+
+	std::string level{ "MAX" };
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+	const std::string stat{ std::to_string(statValue) };
+
+	statMessage += "LVL " + level;
+	statMessage += " Defense: " + stat + "%";
+
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, defenseColor, g_Stats[textureIndex]);
 }
 void LoadSpeedStatTexture()
 {
-	const float fontSize{ 30.f };
-
+	
 	const Color4f speedColor{ 0.f, 0.f, 0.7f, 1.f };
-	const Color4f priceColor{ 0.13f, 0.55f, 0.34f, 1.f };
 
-	std::string speedMessage{};
+	const int currentLevel{ g_Levels.speed };
+	const int maxLevel{ g_MaxLevels.speed };
+
+
+	const int currentPrice{ g_CurrentPrices.speed };
+	const int statValue{ static_cast<int>(g_Player.speed) };
+
+	std::string statMessage{};
 	std::string priceMessage{};
-	if (g_Stats[2].width != 0)
-	{
-		utils::DeleteTexture(g_Stats[2]);
-	}
-	speedMessage += "LVL " + std::to_string(static_cast<int>(g_Levels.speed));
-	speedMessage += " Speed: " + std::to_string(static_cast<int>(g_Player.speed));
-	priceMessage = "Cost: " + std::to_string(g_CurrentPrices.speed);
 
-	utils::TextureFromString(speedMessage, g_StatsFont, fontSize, speedColor, g_Stats[2]);
-	utils::TextureFromString(priceMessage, g_StatsFont, fontSize, priceColor, g_UpgradeCosts[1]);
+	statMessage.reserve(50);
+	const int textureIndex{ static_cast<int>(StatOrder::speed) };
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+
+	std::string level{ "MAX" };
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(currentLevel);
+
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+
+	const std::string stat{ std::to_string(statValue) };
+
+	statMessage += "LVL " + level;
+	statMessage += " Speed: " + stat;
+	
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, speedColor, g_Stats[textureIndex]);
+
+}
+void LoadFirerateStatTexture()
+{
+	const Color4f firerateColor{ 0.4f, 0.4f, 0.1f, 1.f };
+
+	const int currentLevel{ g_Levels.firerate };
+	const int maxLevel{ g_MaxLevels.firerate };
+
+
+	const int currentPrice{ g_CurrentPrices.firerate };
+	const float statValue{ g_Player.firerate };
+
+	std::string statMessage{};
+	std::string priceMessage{};
+
+	const int textureIndex{ static_cast<int>(StatOrder::firerate)};
+	statMessage.reserve(50);
+
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+	
+	std::string level{ "MAX" };
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+	
+	std::string stat{ std::to_string(statValue)};
+
+	const int precision{ 4 };
+	stat.resize(precision);
+
+	statMessage += "LVL " + level;
+	statMessage += " Firerate: " + stat;
+
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, firerateColor, g_Stats[textureIndex]);
+
 }
 void LoadBulletSizeStatTexture()
 {
-	const float fontSize{ 30.f };
-
 	const Color4f bulletSizeColor{ 0.8f, 0.4f, 0.f, 1.f };
-	const Color4f priceColor{ 0.13f, 0.55f, 0.34f, 1.f };
 
-	std::string bulletSizeMessage{};
+	const int currentLevel{ g_Levels.bulletSize };
+	const int maxLevel{ g_MaxLevels.bulletSize };
+
+
+	const int currentPrice{ g_CurrentPrices.bulletSize };
+	const int statValue{ static_cast<int>(g_Player.bulletSize) };
+
+	std::string statMessage{};
 	std::string priceMessage{};
-	if (g_Stats[3].width != 0)
-	{
-		utils::DeleteTexture(g_Stats[3]);
-	}
-	bulletSizeMessage += "LVL " + std::to_string(static_cast<int>(g_Levels.bulletSize));
-	bulletSizeMessage += " Bullet Size: " + std::to_string(static_cast<int>(g_Player.bulletSize));
-	priceMessage = "Cost: " + std::to_string(g_CurrentPrices.bulletSize);
 
-	utils::TextureFromString(bulletSizeMessage, g_StatsFont, fontSize, bulletSizeColor, g_Stats[3]);
-	utils::TextureFromString(priceMessage, g_StatsFont, fontSize, priceColor, g_UpgradeCosts[2]);
+	const int textureIndex{ static_cast<int>(StatOrder::bulletSize) };
+	statMessage.reserve(50);
+	if (g_Stats[textureIndex].width != 0)
+	{
+		utils::DeleteTexture(g_Stats[textureIndex]);
+		utils::DeleteTexture(g_UpgradeCosts[textureIndex]);
+		g_UpgradeCosts[textureIndex].width = 0;
+	}
+
+	std::string level{ "MAX" };
+	if (currentLevel < maxLevel)
+	{
+		level = std::to_string(currentLevel);
+		const std::string price{ std::to_string(currentPrice) };
+
+		priceMessage = "Cost: " + price;
+		utils::TextureFromString(priceMessage, g_StatsFont, g_FontSize, g_PriceColor, g_UpgradeCosts[textureIndex]);
+	}
+
+	const std::string stat{ std::to_string(statValue) };
+
+	statMessage += "LVL " + level;
+	statMessage += " Bullet Size: " + stat;
+
+	utils::TextureFromString(statMessage, g_StatsFont, g_FontSize, bulletSizeColor, g_Stats[textureIndex]);
 }
 
+void LoadStartScreen()
+{
+	const std::string titlePath{ "assets/screens/Title.png" };
+	const std::string playPath{ "assets/screens/Play.png" };
+	
+	utils::TextureFromFile(titlePath, g_TitleScreen);
+	utils::TextureFromFile(playPath, g_PlayButton);
+}
+void LoadEndScreen(bool playerWon)
+{
+	const int fontSize{ 40 };
+	const std::string fontName{ "wave.ttf" };
+
+	std::string endMessage{};
+	Color4f messageColor{};
+	endMessage.reserve(9); // "You died." is the largest thing it'll be
+	if (playerWon)
+	{
+		endMessage = "You won!";
+		messageColor = Color4f{ 0.6f, 0.6f, 0.f, 1.f };
+	}
+	else
+	{
+		endMessage = "You died.";
+		messageColor = Color4f{ 0.6f, 0.f, 0.f, 1.f };
+	}
+
+	utils::TextureFromString(endMessage, fontName, fontSize, messageColor, g_EndScreenMessage);
+
+	// Add logistic stats after like Kills: , Bullets Shot: Damage Taken:
+	// Would be cool
+
+
+}
 
 //------------------------------------------ DRAW
 void DrawEnemies()
@@ -983,21 +1834,29 @@ void DrawEnemies()
 		return;
 	}
 
-	const float enemyFatness{4.f};
+	const float hitboxWidth{4.f};
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave]};
 
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
 		if (g_pCurrentSpawnedEnemies[idx])
 		{
-			if (g_pCurrentLoadedEnemies[idx].health > 0.001f)
+			const Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
+			if (enemy.health > 0.001f)
 			{
-			const Color4f colorCurrentEnemy{ g_pCurrentLoadedEnemies[idx].color };
-			const Point2f positionCurrentEnemy{ g_pCurrentLoadedEnemies[idx].position };
-			const float hitboxRadiusCurrentEnemy{ g_pCurrentLoadedEnemies[idx].hitboxRadius };
+				const float angleAdjust{ g_Pi / 2 };
+				const RotRectf enemyRect
+				{
+					enemy.position,
+					enemy.hitboxRadius * 1.5f,
+					enemy.hitboxRadius * 1.5f,
+					atan2f(enemy.direction.y, enemy.direction.x) - angleAdjust
+				};
+				DrawRotatingTexture(enemy.texture, enemyRect);
 
-			SetColor(colorCurrentEnemy);
-			DrawEllipse(positionCurrentEnemy, hitboxRadiusCurrentEnemy, hitboxRadiusCurrentEnemy, enemyFatness);
+
+				//SetColor(enemy.color);
+				//DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
 
 			}
 		}
@@ -1006,24 +1865,27 @@ void DrawEnemies()
 }
 void DrawMap() {
 
-	const float tileWidth{ g_WindowWidth / g_GridCols };
-	const float tileHeight{ g_WindowHeight / g_GridRows };
+	//const float tileWidth{ g_WindowWidth / g_GridCols };
+	//const float tileHeight{ g_WindowHeight / g_GridRows };
 
-	for (int row{}; row < g_GridRows; ++row)
-	{
-		for (int col{}; col < g_GridCols; ++col)
-		{
-			Rectf destinationRect{
-				col * tileWidth,
-				row * tileHeight,
-				tileWidth,
-				tileHeight
-			};
-			const int index{ (row * g_GridCols) + col };
-			utils::DrawTexture(g_Map[index], destinationRect);
+	//for (int row{}; row < g_GridRows; ++row)
+	//{
+	//	for (int col{}; col < g_GridCols; ++col)
+	//	{
+	//		Rectf destinationRect{
+	//			col * tileWidth,
+	//			row * tileHeight,
+	//			tileWidth,
+	//			tileHeight
+	//		};
+	//		const int index{ (row * g_GridCols) + col };
+	//		utils::DrawTexture(g_Map[index], destinationRect);
 
-		}
-	}
+	//	}
+	//}
+
+	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
+
 }
 void DrawPlayer()
 {
@@ -1032,15 +1894,28 @@ void DrawPlayer()
 	{
 		return;
 	}
-	const float playerFatness{ 4.f };
 
-	SetColor(g_Player.color);
-	DrawEllipse(
+	const float textureScaler{ 2.f };
+
+	const RotRectf playerRect
+	{
 		g_Player.position,
-		g_Player.hitboxRadius,
-		g_Player.hitboxRadius,
-		playerFatness
-	);
+		g_Player.hitboxRadius * textureScaler,
+		g_Player.hitboxRadius * textureScaler,
+		atan2f(g_Player.lookDirection.y, g_Player.lookDirection.x) - g_Pi / 2
+	};
+
+	DrawRotatingTexture(g_PlayerTexture, playerRect);
+
+	//const float lineWidth{ 4.f };
+
+	//SetColor(g_Player.color);
+	//DrawEllipse(
+	//	g_Player.position,
+	//	g_Player.hitboxRadius,
+	//	g_Player.hitboxRadius,
+	//	lineWidth
+	//);
 }
 void DrawBullets()
 {
@@ -1052,16 +1927,37 @@ void DrawBullets()
 	{
 		if (g_BulletLifetimes[currentBulletIndex] > 0.001f)
 		{
-			const Point2f bulletPosition{ g_Bullets[currentBulletIndex].position };
-			const float bulletSize{ g_Bullets[currentBulletIndex].size };
+			const Bullet& bullet{ g_Bullets[currentBulletIndex] };
 
-			FillEllipse(
-				bulletPosition,
-				bulletSize,
-				bulletSize
-			);
+			const float angleAdjustment{ -g_Pi / 2 };
+			
+			const RotRectf bulletRect
+			{
+				bullet.position,
+				bullet.size * 10,
+				bullet.size * 10,
+				atan2f(bullet.movementDirection.y, bullet.movementDirection.x) + angleAdjustment
+			};
+
+			if (g_ShowHitbox)
+			{
+				DrawRotatingTexture(bullet.texture, bulletRect);
+				DrawEllipse(
+					bullet.position,
+					bullet.size,
+					bullet.size
+				);
+			}
 		}
 	}
+}
+void DisplayWave()
+{
+	const Point2f drawPosition{
+		0.f,
+		g_WindowHeight * 0.01f
+	};
+	utils::DrawTexture(g_WaveDisplay, drawPosition);
 }
 void DrawPlayerHealth()
 {
@@ -1110,43 +2006,173 @@ void DrawPlayerHealth()
 	);
 
 }
-void DisplayWave()
-{
-	const Point2f drawPosition{
-		0.f,
-		g_WindowHeight * 0.01f
-	};
-	utils::DrawTexture(g_WaveDisplay, drawPosition);
-}
 void DisplayStatScreen()
 {
 	const float positionX{g_WindowWidth / 2};
-	const float positionY{ g_WindowHeight * 0.1f };
+	const float positionY{ g_WindowHeight * 0.07f };
 
-	const float pricePadding{ 20.f };
-	const float upgradeButtonSize{ 30.f };
-
+	const float pricePadding{ 20.f }; // Must be constant for mouseDetection
+	const float statPadding{ 10.f };
 	for (int idx{}; idx < g_AmountPlayerStats; ++idx)
 	{
 		Point2f drawPosition{
 			positionX - g_Stats[idx].width / 2,
-			positionY + g_Stats[idx].height * idx
+			positionY + (g_Stats[idx].height * idx) + statPadding
 		};
 		utils::DrawTexture(g_Stats[idx], drawPosition);
 
-		if (idx != 0)
+		if (g_UpgradeCosts[idx].width != 0)
 		{
-
-			const int upgradeCostIndex{ idx - 1 }; // remember the points stat has no "upgrade cost"
 			drawPosition.x += g_Stats[idx].width + pricePadding;
-			utils::DrawTexture(g_UpgradeCosts[upgradeCostIndex], drawPosition);
+			utils::DrawTexture(g_UpgradeCosts[idx], drawPosition);
 		}
 	}
 
 }
+void DisplayPoints()
+{
+	const Point2f drawPosition{
+	g_WindowWidth * 0.75f,
+	g_WindowHeight * 0.01f
+	};
+	utils::DrawTexture(g_PointsTexture, drawPosition);
+}
+void DisplayBossBars()
+{
+	const Color4f healthColor{ 0.6f, 0.4f, 0.8f, 0.6f };
+	const Color4f backgroundColor{ 0.2f, 0.2f, 0.2f, 0.6f };
+	const Color4f outlineColor{ 0.8f, 0.8f, 0.8f, 0.6f };
+
+	const float outlineFatness{ 2.f };
+	const float width{ g_WindowHeight * 0.6f };
+	const float height{ g_WindowHeight * 0.05f };
+
+	const float bossUiPadding{ 20.f };
+	const Point2f basePosition{
+		g_WindowWidth / 2 - width / 2,
+		g_WindowHeight * 0.05f
+	};
+
+	int validBossEnemies{};
+	for (int bossIndex{}; bossIndex < g_MaxBossEnemies; ++bossIndex)
+	{
+		const int enemyIndex{ g_BossEnemies[bossIndex] };
+
+		if (enemyIndex != -1)
+		{
+			
+			const float health{ g_pCurrentLoadedEnemies[enemyIndex].health };
+
+			if (health > 0.001f && g_pCurrentSpawnedEnemies[enemyIndex])
+			{
+				const float maxHealth{ g_pCurrentLoadedEnemies[enemyIndex].maxHealth };
+
+				const float fillWidth{ (health / maxHealth) * width };
+				Point2f drawPosition{
+					basePosition.x,
+					basePosition.y + (height + bossUiPadding) * validBossEnemies
+				};
+
+				// Background of the bar:
+				SetColor(backgroundColor);
+				FillRect(
+					drawPosition,
+					width,
+					height
+				);
+				// Main healthBar
+				SetColor(healthColor);
+				FillRect(
+					drawPosition,
+					fillWidth,
+					height
+				);
+
+				// Outline
+				SetColor(outlineColor);
+				DrawRect(
+					drawPosition,
+					width,
+					height,
+					outlineFatness
+				);
+
+				// Boss Name
+				const float offsetX{ (width / 2) - g_BossNameTextures[validBossEnemies].width / 2 };
+				const float offsetY{ g_BossNameTextures[validBossEnemies].height * 0.2f };
+				drawPosition.x += offsetX;
+				drawPosition.y -= offsetY;
+
+				utils::DrawTexture(
+					g_BossNameTextures[bossIndex],
+					drawPosition
+				);
+
+				++validBossEnemies;
+			}
+		}
+
+	}
+}
+void DisplayStartScreen()
+{
+	const float titleWidth{ g_WindowWidth * 0.4f };
+	const float playWidth{ g_WindowWidth * 0.3f };
+
+	const float titleHeight{ g_WindowHeight * 0.2f };
+	const float playHeight{ g_WindowHeight * 0.06f };
+
+	Rectf titleDestRect
+	{
+		(g_WindowWidth - titleWidth) / 2,
+		g_WindowHeight * 0.1f,
+		titleWidth,
+		titleHeight
+	};
+	Rectf playDestRect
+	{
+		(g_WindowWidth - playWidth) / 2,
+		g_WindowHeight * 0.5f,
+		playWidth,
+		playHeight
+	};
 
 
+	utils::DrawTexture(g_TitleScreen, titleDestRect);
 
+	if (g_CanFlashPlayButton)
+	{
+		utils::DrawTexture(g_PlayButton, playDestRect);
+	}
+
+	//DrawLine(
+	//	(g_WindowWidth - titleWidth) / 2 + titleWidth / 2,
+	//	g_WindowHeight * 0.1f,
+	//	(g_WindowWidth - playWidth) / 2 + playWidth / 2,
+	//	g_WindowHeight * 0.5f
+	//);
+
+}
+void DisplayEndScreen()
+{
+	const Point2f drawPosition{
+		(g_WindowWidth - g_EndScreenMessage.width) / 2,
+		(g_WindowHeight - g_EndScreenMessage.height) / 2
+	};
+	utils::DrawTexture(g_EndScreenMessage, drawPosition);
+}
+void DrawCursor()
+{
+	const float cursorWidth{ 40.f };
+	Rectf cursorRect
+	{
+		g_MousePosition.x - cursorWidth / 2,
+		g_MousePosition.y - cursorWidth / 2,
+		cursorWidth,
+		cursorWidth
+	};
+	DrawTexture(g_CursorTexture, cursorRect);
+}
 
 //------------------------------------------ CLEANUP FUNCTIONS
 void CleanupData()
@@ -1154,7 +2180,13 @@ void CleanupData()
 	CleanupEnemyData();
 	DeleteMapTextures();
 	DeleteWaveDisplay();
+
+	DeletePointsDisplay();
 	DeleteUpgradeTextures();
+	DeleteTexture(g_CursorTexture);
+
+	DeleteStartScreenTextures();
+	DeleteEndScreenTextures();
 }
 void CleanupEnemyData()
 {
@@ -1172,17 +2204,48 @@ void CleanupEnemyData()
 		g_pCurrentSpawnedEnemies = nullptr;
 	}
 
+	ResetBossEnemies();
+	ResetSpecialEnemies();
+	DeleteEnemyTexture();
+
+}
+void DeletePlayerTexture()
+{
+	utils::DeleteTexture(g_PlayerTexture);
+}
+void DeleteBulletTexture()
+{
+	for (int idx{}; idx < g_MaxBulletsOnScreen; ++idx)
+	{
+		utils::DeleteTexture(g_Bullets[idx].texture);
+	}
+}
+void DeleteEnemyTexture()
+{
+	if (g_pCurrentLoadedEnemies != nullptr)
+	{
+		for (int idx{}; idx < g_MaxEnemies; ++idx)
+		{
+			DeleteTexture(g_pCurrentLoadedEnemies[idx].texture);
+		}
+	}
 }
 void DeleteMapTextures() 
 {
-	for (int idx{}; idx < g_GridTiles; ++idx)
-	{
-		utils::DeleteTexture(g_Map[idx]);
-	}
+	//for (int idx{}; idx < g_GridTiles; ++idx)
+	//{
+	//	utils::DeleteTexture(g_Map[idx]);
+	//}
+
+	DeleteTexture(g_BackgroundTexture);
 }
 void DeleteWaveDisplay()
 {
 	utils::DeleteTexture(g_WaveDisplay);
+}
+void DeletePointsDisplay()
+{
+	utils::DeleteTexture(g_PointsTexture);
 }
 void DeleteUpgradeTextures()
 {
@@ -1191,6 +2254,32 @@ void DeleteUpgradeTextures()
 		utils::DeleteTexture(g_Stats[idx]);
 		utils::DeleteTexture(g_UpgradeCosts[idx]);
 	}
+}
+void ResetBossEnemies()
+{
+	for (int idx{}; idx < g_MaxBossEnemies; ++idx)
+	{
+		g_BossEnemies[idx] = -1; //Makin' this invalid cause yuh
+	}
+	g_BossesSpawned = 0;
+}
+void ResetSpecialEnemies()
+{
+	for (int idx{}; idx < g_MaxSpecialEnemies; ++idx)
+	{
+		g_SpecialEnemies[idx] = -1; //Makin' this invalid cause yuh
+		g_CooldownsSpecialEnemies[idx] = 0.f;
+	}
+	g_AmountSpecialEnemies = 0;
+}
+void DeleteStartScreenTextures()
+{
+	utils::DeleteTexture(g_TitleScreen);
+	utils::DeleteTexture(g_PlayButton);
+}
+void DeleteEndScreenTextures()
+{
+	utils::DeleteTexture(g_EndScreenMessage);
 }
 
 //------------------------------------------ COLLISION
@@ -1238,6 +2327,12 @@ void Collisions()
 				if (AreEllipsesOverlapping(enemy.position, enemy.hitboxRadius, player.position, player.hitboxRadius))
 				{
 					SolveEnemyCollisions(player, enemy);
+					
+					if (!g_IsPlayerInvincible)
+					{
+					DamageEnemy(enemy, g_Player.thornsDamage);
+					}
+
 					DamagePlayer(enemy.damage);
 				}
 			}
@@ -1251,8 +2346,18 @@ void WallCollisions()
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
 		Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
-		
-		SolveWallCollisions(enemy.position, enemy.hitboxRadius);
+		bool didEnemyCollide{};
+		SolveWallCollisions(enemy.position, enemy.hitboxRadius, didEnemyCollide);
+
+		if (didEnemyCollide)
+		{
+			if (enemy.isEnraged && enemy.isUsingAbility)
+			{
+				enemy.isUsingAbility = !enemy.isUsingAbility; // We toggle it from true to false
+				ToggleEnragedZombie(enemy);
+			}
+		}
+
 	}
 
 	//Check if player is in a wall and solve
@@ -1263,6 +2368,11 @@ void WallCollisions()
 }
 void SolveWallCollisions(Point2f& pos, float radius)
 {
+	bool unneededInfo{};
+	SolveWallCollisions(pos, radius, unneededInfo);
+}
+void SolveWallCollisions(Point2f& pos, float radius, bool& collided)
+{
 	const float leftBorder{ (g_WindowWidth / g_GridCols) * g_WallThickness };
 	const float rightBorder{ g_WindowWidth - leftBorder };
 
@@ -1271,18 +2381,22 @@ void SolveWallCollisions(Point2f& pos, float radius)
 
 	if (pos.x - radius < leftBorder) //check leftside to border
 	{
+		collided = true;
 		pos.x = leftBorder + radius;
 	}
 	else if (pos.x + radius > rightBorder) //check rightside to border
 	{
+		collided = true;
 		pos.x = rightBorder - radius;
 	}
 	if (pos.y - radius < topBorder)	//check top to border
 	{
+		collided = true;
 		pos.y = topBorder + radius;
 	}
 	else if (pos.y + radius > bottomBorder) //check bottom to border
 	{
+		collided = true;
 		pos.y = bottomBorder - radius;
 	}
 }
@@ -1425,6 +2539,7 @@ void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter)
 	}
 }
  
+
 //------------------------------------------ TEST 
 void KillSomeone()
 {
@@ -1472,6 +2587,37 @@ void StatePlayerStats()
 	std::cout << "Damage: " << g_Player.bulletDamage << " lvl:" << g_Levels.damage << "\n";
 	std::cout << "Speed: " << g_Player.speed << " lvl:" << g_Levels.speed << "\n";
 	std::cout << "Bullet Size: " << g_Player.bulletSize << " lvl:" << g_Levels.bulletSize << "\n";
+}
+
+//------------------------------------------ The mandatory thingy
+void GiveInfo()
+{
+	std::cout
+		<< "Welcome to Kebab Zombies! \n"
+		<< "The goal of this game is to make it to end. \n"
+		<< "There are around 30 waves of enemies and they get stronger as you go on!\n"
+		<< "But feat not, you can also upgrade yourself too! Read below how\n"
+		<< "============================================================================\n"
+		<< "CONTROLS:\n"
+		<< "To move you can use WASD on qwerty or ZQSD on azerty,\n"
+		<< "To shoot you must click your Left Mouse Button,\n"
+		<< "To access your upgrade menu press F\n"
+		<< "============================================================================\n"
+		<< "UPGRADES:\n"
+		<< "The stats you can pick to upgrade; \n"
+		<< "Damage: yeah how much damage you deal \n"
+		<< "Regeneration: how much health you gain after 1.5 seconds\n"
+		<< "Thorns: how much damage you deal when you yourself get damaged (aka uno reverse card lol)\n"
+		<< "Defense: how much damage dealt to you is reduced, in percent!\n"
+		<< "Speed: how fast you go per second, in pixel per second!\n"
+		<< "Firerate: how fast you can shoot, has special property read below!!\n"
+		<< "Bullet Size: how big your bullet is, yes this can get comically large lol\n"
+		<< "============================================================================\n"
+		<< "SPECIAL PROPERTIES:\n"
+		<< "When maxing out firerate, instead of needing to click each time to shoot, you can instead hold the shoot button, wooo\n"
+		<< "Some enemies have special abilities that you might encounter, so stay on guard!\n\n\n";
+		
+
 }
 
 #pragma endregion
