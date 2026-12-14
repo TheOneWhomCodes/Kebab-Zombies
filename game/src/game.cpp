@@ -1,5 +1,6 @@
 #include "game.h"
 #include <iostream>
+#include "filesystem"
 
 
 using namespace utils;
@@ -206,10 +207,7 @@ void InitializeGame()
 	LoadUpgradeTextures();
 	LoadStartScreen();
 	LoadCursorTexture();
-	const Mix_Music main_theme{ Mix_LoadMUS("assets/sound/main_theme.mp3") };
-	//Mix_Init(MIX_INIT_MP3);
-	//Mix_OpenAudio()
-	//SDL_MixAudio()
+	LoadAudio();
 }
 void InitializePlayer()
 {
@@ -290,34 +288,6 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 }
 void LoadMapTextures()
 {
-	//const int collThreshold{ g_WallThickness };
-	//const int rowThreshold{ g_WallThickness };
-
-	//const int mirrorColThreshold{ g_GridCols - collThreshold };
-	//const int mirrorRowThreshold{ g_GridRows - rowThreshold };
-	//// how many tiles need to pass before you start drawing sand
-	//
-	//for (int row{}; row < g_GridRows; ++row)
-	//{
-	//	for (int col{}; col < g_GridCols; ++col)
-	//	{
-	//		const int index{ (row * g_GridCols) + col };
-
-	//		std::string filePath{ "sandy.jpg" };
-	//		if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
-	//		{
-	//			filePath = "wall.jpg";
-	//		}
-
-	//		const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
-	//		if (!loaded)
-	//		{
-	//			std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
-	//		}
-
-	//	}
-	//}
-
 	const std::string path{ "map-v1.png" };
 	const bool mapLoaded{ utils::TextureFromFile(path, g_BackgroundTexture) };
 	if (!mapLoaded)
@@ -334,6 +304,25 @@ void LoadCursorTexture()
 	{
 		std::cout << "Error loading cursor texture." << "\n";
 	};
+}
+
+void LoadAudio()
+{
+	Mix_OpenAudio(
+		44100,
+		MIX_DEFAULT_FORMAT,
+		1,
+		1024
+	);
+	Mix_AllocateChannels(32);
+
+	g_pMainTheme = Mix_LoadMUS("resources/assets/sounds/main-theme.mp3");
+	g_pVictoryTheme = Mix_LoadMUS("resources/assets/sounds/victory-theme.mp3");
+	Mix_PlayMusic(g_pMainTheme, -1);
+	Mix_VolumeMusic(16);
+
+	g_pLaserSFX = Mix_LoadWAV("resources/assets/sounds/laser.wav");
+	g_pZombieGroanSFX = Mix_LoadWAV("resources/assets/sounds/zombie-groan.wav");
 }
 
 
@@ -926,6 +915,9 @@ void AddBulletEntry()
 	{
 		std::cout << "Error loading texture: " << g_BulletTexturePath << "\n";
 	}
+
+	Mix_PlayChannel(-1, g_pLaserSFX, 0);
+	Mix_VolumeChunk(g_pLaserSFX, 16);
 
 	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
 	++g_BulletsOnScreen;
@@ -1830,6 +1822,8 @@ void LoadEndScreen(bool playerWon)
 
 	// Add logistic stats after like Kills: , Bullets Shot: Damage Taken:
 	// Would be cool
+	Mix_PlayMusic(g_pVictoryTheme, -1);
+	Mix_VolumeMusic(25);
 
 
 }
@@ -1862,7 +1856,7 @@ void DrawEnemies()
 				};
 				DrawRotatingTexture(enemy.texture, enemyRect);
 
-
+				 
 				//SetColor(enemy.color);
 				//DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
 
@@ -1872,26 +1866,6 @@ void DrawEnemies()
 	}
 }
 void DrawMap() {
-
-	//const float tileWidth{ g_WindowWidth / g_GridCols };
-	//const float tileHeight{ g_WindowHeight / g_GridRows };
-
-	//for (int row{}; row < g_GridRows; ++row)
-	//{
-	//	for (int col{}; col < g_GridCols; ++col)
-	//	{
-	//		Rectf destinationRect{
-	//			col * tileWidth,
-	//			row * tileHeight,
-	//			tileWidth,
-	//			tileHeight
-	//		};
-	//		const int index{ (row * g_GridCols) + col };
-	//		utils::DrawTexture(g_Map[index], destinationRect);
-
-	//	}
-	//}
-
 	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
 
 }
@@ -2195,6 +2169,8 @@ void CleanupData()
 
 	DeleteStartScreenTextures();
 	DeleteEndScreenTextures();
+
+	CleanupAudio();
 }
 void CleanupEnemyData()
 {
@@ -2288,6 +2264,21 @@ void DeleteStartScreenTextures()
 void DeleteEndScreenTextures()
 {
 	utils::DeleteTexture(g_EndScreenMessage);
+}
+
+void CleanupAudio()
+{
+	Mix_FreeMusic(g_pMainTheme);
+	g_pMainTheme = nullptr;
+
+	Mix_FreeChunk(g_pLaserSFX);
+	g_pLaserSFX = nullptr;
+
+	Mix_FreeChunk(g_pZombieGroanSFX);
+	g_pZombieGroanSFX = nullptr;
+
+	Mix_CloseAudio();
+
 }
 
 //------------------------------------------ COLLISION

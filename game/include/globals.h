@@ -13,6 +13,11 @@ enum class GameStates
 GameStates g_GameState{ GameStates::inStart };
 float g_FlashPlayButtonCooldown{ 0.5f };
 
+Mix_Music* g_pMainTheme{};
+Mix_Music* g_pVictoryTheme{};
+Mix_Chunk* g_pLaserSFX{};
+Mix_Chunk* g_pZombieGroanSFX{};
+
 utils::Texture g_CursorTexture{};
 Player g_Player{};
 utils::Texture g_PlayerTexture{};

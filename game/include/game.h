@@ -51,6 +51,7 @@ void CreateSpawnpoints();
 bool VerifySpawnpointIndex(int index, Point2f& position);
 void LoadMapTextures();
 void LoadCursorTexture();
+void LoadAudio();
 
 
 
@@ -163,6 +164,7 @@ void ResetBossEnemies();
 void ResetSpecialEnemies();
 void DeleteStartScreenTextures();
 void DeleteEndScreenTextures();
+void CleanupAudio();
 
 // COLLISION
 void Collisions();
