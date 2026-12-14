@@ -204,13 +204,12 @@ void InitializeGame()
 	LoadMapTextures();
 	CreateSpawnpoints();
 	LoadUpgradeTextures();
-	//Hide Cursor
-	SDL_ShowCursor(SDL_DISABLE);
-	if (TextureFromFile("cursor.png", g_CursorTexture))
-	{
-		std::cout << "Error loading cursor texture." << "\n";
-	};
 	LoadStartScreen();
+	LoadCursorTexture();
+	const Mix_Music main_theme{ Mix_LoadMUS("assets/sound/main_theme.mp3") };
+	//Mix_Init(MIX_INIT_MP3);
+	//Mix_OpenAudio()
+	//SDL_MixAudio()
 }
 void InitializePlayer()
 {
@@ -327,6 +326,15 @@ void LoadMapTextures()
 	}
 
 }
+void LoadCursorTexture()
+{
+	//Hide Cursor
+	SDL_ShowCursor(SDL_DISABLE);
+	if (!TextureFromFile("cursor.png", g_CursorTexture))
+	{
+		std::cout << "Error loading cursor texture." << "\n";
+	};
+}
 
 
 //------------------------------------------ CORE GAME FUNCTIONS
@@ -354,7 +362,7 @@ void IsWaveCleared()
 	{
 		const std::string waveMessage{ "The next wave is approaching.." };
 
-		std::cout << "Starting next wave; " << nextWave << " leaving behind wave: " << g_CurrentWave << "\n";
+		//std::cout << "Starting next wave; " << nextWave << " leaving behind wave: " << g_CurrentWave << "\n";
 		g_CurrentWave = nextWave;
 		g_WaveEnded = true;
 		LoadWaveDisplay(waveMessage);
@@ -925,7 +933,7 @@ void AddBulletEntry()
 void ResizeBulletArray()
 {
 
-	std::cout << "Resizing our bullet array! amount Bullets: " << g_BulletsOnScreen << "\n";
+	//std::cout << "Resizing our bullet array! amount Bullets: " << g_BulletsOnScreen << "\n";
 	Bullet helperBulletArray[g_MaxBulletsOnScreen]{};
 	float helperLifetimeArray[g_MaxBulletsOnScreen]{};
 
@@ -961,7 +969,7 @@ void ResizeBulletArray()
 	}
 	g_BulletsOnScreen = counter;
 
-	std::cout << "New amount Bullets: " << g_BulletsOnScreen << "\n";
+	//std::cout << "New amount Bullets: " << g_BulletsOnScreen << "\n";
 }
 void RemoveBulletEntries()
 {

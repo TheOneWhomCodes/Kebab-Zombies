@@ -50,6 +50,7 @@ void CountTotalEnemiesPerWave();
 void CreateSpawnpoints();
 bool VerifySpawnpointIndex(int index, Point2f& position);
 void LoadMapTextures();
+void LoadCursorTexture();
 
 
 
