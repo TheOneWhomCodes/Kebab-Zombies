@@ -990,7 +990,7 @@ void UpgradePlayerDamage()
 	++g_Levels.damage;
 
 	const int newPrice{
-		basePrice + (basePrice * (currentLevel * currentLevel) / 3)
+		basePrice + (basePrice * (currentLevel * currentLevel)) / 3
 	};
 
 	g_CurrentPrices.damage = newPrice;
@@ -1054,7 +1054,7 @@ void UpgradePlayerThorns()
 
 
 	const int newPrice{
-		basePrice + (basePrice * (currentLevel * currentLevel) / 3)
+		basePrice + (basePrice * (currentLevel * currentLevel)) / 3
 	};
 
 	g_CurrentPrices.thorns = newPrice;
@@ -1134,12 +1134,12 @@ void UpgradePlayerBulletSize()
 	g_Player.points -= currentPrice;
 
 	const int newPrice{
-	basePrice + basePrice * (currentLevel * currentLevel)
+	basePrice + (basePrice * (currentLevel * currentLevel)) / 4
 	};
 
 	g_CurrentPrices.bulletSize = newPrice;
 
-	const float bulletSizeIncrease{ 3.f };
+	const float bulletSizeIncrease{ 2.f };
 	g_Player.bulletSize += bulletSizeIncrease;
 	++g_Levels.bulletSize;
 
@@ -2214,8 +2214,18 @@ void WallCollisions()
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
 		Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
-		
-		SolveWallCollisions(enemy.position, enemy.hitboxRadius);
+		bool didEnemyCollide{};
+		SolveWallCollisions(enemy.position, enemy.hitboxRadius, didEnemyCollide);
+
+		if (didEnemyCollide)
+		{
+			if (enemy.isEnraged && enemy.isUsingAbility)
+			{
+				enemy.isUsingAbility = !enemy.isUsingAbility; // We toggle it from true to false
+				ToggleEnragedZombie(enemy);
+			}
+		}
+
 	}
 
 	//Check if player is in a wall and solve
@@ -2226,6 +2236,11 @@ void WallCollisions()
 }
 void SolveWallCollisions(Point2f& pos, float radius)
 {
+	bool unneededInfo{};
+	SolveWallCollisions(pos, radius, unneededInfo);
+}
+void SolveWallCollisions(Point2f& pos, float radius, bool& collided)
+{
 	const float leftBorder{ (g_WindowWidth / g_GridCols) * g_WallThickness };
 	const float rightBorder{ g_WindowWidth - leftBorder };
 
@@ -2234,18 +2249,22 @@ void SolveWallCollisions(Point2f& pos, float radius)
 
 	if (pos.x - radius < leftBorder) //check leftside to border
 	{
+		collided = true;
 		pos.x = leftBorder + radius;
 	}
 	else if (pos.x + radius > rightBorder) //check rightside to border
 	{
+		collided = true;
 		pos.x = rightBorder - radius;
 	}
 	if (pos.y - radius < topBorder)	//check top to border
 	{
+		collided = true;
 		pos.y = topBorder + radius;
 	}
 	else if (pos.y + radius > bottomBorder) //check bottom to border
 	{
+		collided = true;
 		pos.y = bottomBorder - radius;
 	}
 }

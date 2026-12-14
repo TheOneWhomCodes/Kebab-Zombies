@@ -3,7 +3,7 @@
 struct Player
 {
 	Color4f color{ 1.f, 0.4f, 0.7f, 1.f };
-	int points{200};
+	int points{0};
 	float bulletDamage{ 8.f };
 	float thornsDamage{};
 	float defense{}; // In percent
@@ -41,7 +41,7 @@ struct UpgradePrices //base prices
 	int defense{ 50 };
 	int speed{ 50 };
 	int firerate{ 75 };
-	int bulletSize{ 80 };
+	int bulletSize{ 40 };
 };
 
 struct UpgradeLevels

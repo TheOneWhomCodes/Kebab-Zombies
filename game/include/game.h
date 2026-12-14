@@ -166,6 +166,7 @@ void SolveEnemyCollisions(Enemy& enemy1, Enemy& enemy2);
 void SolveEnemyCollisions(Player& player, Enemy& enemy);
 void WallCollisions();
 void SolveWallCollisions(Point2f& pos, float radius);
+void SolveWallCollisions(Point2f& pos, float radius, bool& collided);
 void SolveBulletCollisions(int tempArray[], int chunk, int checkCounter);
 
 
