@@ -8,8 +8,8 @@
 #pragma region gameInformation
 
 std::string g_WindowTitle{ "DAE12E Manniues The Fried Kebab - KebabGame" };
-float g_WindowWidth{ 800.f };
-float g_WindowHeight{ 800.f };
+float g_WindowWidth{ 700.f };
+float g_WindowHeight{ 650.f };
 
 #pragma endregion gameInformation
 
@@ -132,6 +132,9 @@ void LoadFirerateStatTexture();
 
 void LoadStartScreen();
 void LoadEndScreen(bool playerWon);
+
+void LoadGameStatistics();
+void GetGameStat(TypeGameStatistics& givenType, int& value, std::string& beginMessage);
 
 // DRAW FUNCTIONS
 void DrawMap();

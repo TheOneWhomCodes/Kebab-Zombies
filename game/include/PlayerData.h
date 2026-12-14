@@ -55,6 +55,24 @@ struct UpgradeLevels
 	int bulletSize{};
 };
 
+enum class TypeGameStatistics
+{
+	damageTaken,
+	timeTaken,
+	waveEnded,
+	bulletsShot,
+	size
+};
+
+struct GameStatistics
+{
+	float damageTaken{};
+	float timeTaken{};
+	int waveEnded{};
+	int bulletsShot{};
+	;
+};
+
 struct Bullet
 {
 	float damage{};

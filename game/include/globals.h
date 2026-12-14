@@ -50,6 +50,8 @@ UpgradeLevels g_MaxLevels{ //Damage, Regeneration, thorns, Defense, Speed, Firer
 	5
 };
 
+GameStatistics g_GameStats{};
+
 Zombie g_ZombieData{};
 SpeedyZombie g_SpeedyZombieData{};
 HeavyZombie g_HeavyZombieData{};
@@ -125,7 +127,6 @@ const int g_GridCols{ 11 };
 const int g_GridRows{ 11 };
 const int g_GridTiles{ g_GridCols * g_GridRows };
 const int g_WallThickness{ 1 }; //Index size,   wallColIndex{ 1 };, wallRowIndex{ 1 };
-utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 
 utils::Texture g_BackgroundTexture{};
 
@@ -193,6 +194,9 @@ bool g_CanFlashPlayButton{ };
 float g_FlashPlayButtonTimer{};
 
 utils::Texture g_EndScreenMessage{};
+
+const int g_AmountGameStats{ static_cast<int>(TypeGameStatistics::size) };
+utils::Texture g_GameStatisticTextures[g_AmountGameStats]{};
 
 
 

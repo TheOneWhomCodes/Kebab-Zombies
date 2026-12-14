@@ -31,7 +31,6 @@ void Draw()
 		return;
 	}
 
-
 	DrawEnemies();
 	DrawPlayer();
 	DrawBullets();
@@ -74,6 +73,8 @@ void Update(float elapsedSec)
 	UpdateBullets(elapsedSec);
 
 	IsWaveCleared();
+
+	g_GameStats.timeTaken += elapsedSec;
 }
 
 // Delete textures and free other resources here.
@@ -144,7 +145,6 @@ void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 	{
 		g_HoldingLeftMouse = true;
 		AddBulletEntry();
-		
 	}
 }
 
@@ -379,6 +379,8 @@ void LoadWaveDisplay(const std::string& waveText)
 }
 void LoadWave()
 {
+	++g_GameStats.waveEnded; // Keep track for end screen
+
 	//--------------------- LOAD CURRENT WAVE IN DISPLAY
 	const std::string waveMessage{ "Wave: " + std::to_string(g_CurrentWave + 1) };
 	LoadWaveDisplay(waveMessage);
@@ -806,11 +808,14 @@ void DamagePlayer(float damage)
 		const float newHealth{ g_Player.health - nerfedDamage };
 		if (newHealth <= 0)
 		{
+			g_GameStats.damageTaken += g_Player.health;
 			g_Player.health = 0.f;
 			g_GameState = GameStates::gameEnded;
 			LoadEndScreen(false);
 			return;
 		}
+
+		g_GameStats.damageTaken += nerfedDamage;
 
 		g_Player.health = newHealth;
 		g_IsPlayerInvincible = true;
@@ -894,6 +899,8 @@ void AddBulletEntry()
 	{
 		return;
 	}
+
+	++g_GameStats.bulletsShot; //keep track for the end screen
 
 	g_IsAllowedToShoot = false;
 	const float bulletSpeed{ 1000.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
@@ -1429,7 +1436,7 @@ void ToggleEnragedZombie(Enemy& givenEnemy)
 //------------------------------------------ UI FUNCTIONS
 void ToggleStatScreen()
 {
-	if (g_GameState == GameStates::inStart)
+	if (g_GameState == GameStates::inStart || g_GameState == GameStates::gameEnded)
 	{
 		return;
 	}
@@ -1825,8 +1832,49 @@ void LoadEndScreen(bool playerWon)
 	Mix_PlayMusic(g_pVictoryTheme, -1);
 	Mix_VolumeMusic(25);
 
+	LoadGameStatistics();
+
 
 }
+void LoadGameStatistics()
+{
+	const Color4f statColor{ 0.f, 0.f, 0.f, 1.f };
+	for (int i{}; i < g_AmountGameStats; ++i)
+	{
+		TypeGameStatistics statType{ static_cast<TypeGameStatistics>(i) };
+		int statValue{};
+		std::string message{};
+		message.reserve(100);
+
+		GetGameStat(statType, statValue, message);
+		message += std::to_string(statValue);
+
+		utils::TextureFromString(message, g_StatsFont, g_FontSize, statColor, g_GameStatisticTextures[i]);
+	}
+}
+void GetGameStat(TypeGameStatistics& givenType, int& value, std::string& beginMessage)
+{
+	switch (givenType)
+	{
+	case TypeGameStatistics::damageTaken:
+		value = static_cast<int>(g_GameStats.damageTaken);
+		beginMessage = "Damage Taken: ";
+		break;
+	case TypeGameStatistics::timeTaken:
+		value = static_cast<int>(g_GameStats.timeTaken);
+		beginMessage = "Time Taken (in seconds): ";
+		break;
+	case TypeGameStatistics::waveEnded:
+		value = g_GameStats.waveEnded;
+		beginMessage = "Ended at wave: ";
+		break;
+	case TypeGameStatistics::bulletsShot:
+		value = g_GameStats.bulletsShot;
+		beginMessage = "Amount of bullets shot: ";
+		break;
+	}
+}
+
 
 //------------------------------------------ DRAW
 void DrawEnemies()
@@ -1866,7 +1914,17 @@ void DrawEnemies()
 	}
 }
 void DrawMap() {
-	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
+
+
+	const Rectf destinationRect
+	{
+		0.f,
+		0.f,
+		g_WindowWidth,
+		g_WindowHeight
+	};
+
+	DrawTexture(g_BackgroundTexture, destinationRect);
 
 }
 void DrawPlayer()
@@ -2139,9 +2197,28 @@ void DisplayEndScreen()
 {
 	const Point2f drawPosition{
 		(g_WindowWidth - g_EndScreenMessage.width) / 2,
-		(g_WindowHeight - g_EndScreenMessage.height) / 2
+		(g_WindowHeight - g_EndScreenMessage.height) * 0.1f
 	};
 	utils::DrawTexture(g_EndScreenMessage, drawPosition);
+
+	const Point2f baseDrawPosition{
+			0.f,
+			g_WindowHeight * 0.3f
+	};
+
+	const float uiPadding{ 5.f };
+
+	for (int statIdx{}; statIdx < g_AmountGameStats; ++statIdx)
+	{
+		Point2f statDrawPosition{
+			baseDrawPosition.x,
+			baseDrawPosition.y + (g_GameStatisticTextures[statIdx].height + uiPadding) * statIdx
+		};
+		
+		utils::DrawTexture(g_GameStatisticTextures[statIdx], statDrawPosition);
+	}
+
+
 }
 void DrawCursor()
 {
@@ -2155,6 +2232,7 @@ void DrawCursor()
 	};
 	DrawTexture(g_CursorTexture, cursorRect);
 }
+
 
 //------------------------------------------ CLEANUP FUNCTIONS
 void CleanupData()
@@ -2216,11 +2294,6 @@ void DeleteEnemyTexture()
 }
 void DeleteMapTextures() 
 {
-	//for (int idx{}; idx < g_GridTiles; ++idx)
-	//{
-	//	utils::DeleteTexture(g_Map[idx]);
-	//}
-
 	DeleteTexture(g_BackgroundTexture);
 }
 void DeleteWaveDisplay()
