@@ -62,5 +62,6 @@ struct Bullet
 	float size{};
 	Point2f position{};
 	Vector2d movementDirection{};
+	utils::Texture texture{};
 };
 

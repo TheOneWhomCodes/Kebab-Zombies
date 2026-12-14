@@ -13,10 +13,13 @@ enum class GameStates
 GameStates g_GameState{ GameStates::inStart };
 float g_FlashPlayButtonCooldown{ 0.5f };
 
+utils::Texture g_CursorTexture{};
 Player g_Player{};
+utils::Texture g_PlayerTexture{};
 float g_InvincibilityCooldown{ 0.5f };
 float g_RegenerationCooldown{ 1.5f };
 bool g_GodMode{};
+const bool g_ShowHitbox{ true };
 
 float g_BulletLifetime{ 3.f };
 const int g_MaxBulletsOnScreen{ 100 };
@@ -26,7 +29,7 @@ const Color4f g_PriceColor{ 0.13f, 0.55f, 0.34f, 1.f };
 const int g_FontSize{ 30 };
 
 const std::string g_BossFont{ "Oswald-Regular.ttf" };
-
+const std::string g_BulletTexturePath{ "bullet.png" };
 
 UpgradePrices g_BasePrices{}; //These are used as the reference base prices
 UpgradePrices g_CurrentPrices{}; // The actual required price
@@ -119,6 +122,9 @@ const int g_GridTiles{ g_GridCols * g_GridRows };
 const int g_WallThickness{ 1 }; //Index size,   wallColIndex{ 1 };, wallRowIndex{ 1 };
 utils::Texture g_Map[g_GridTiles]{}; //uhh temp, make one BIG static background
 
+utils::Texture g_BackgroundTexture{};
+
+//const Point2f g_StatScreenDimensions{ 200.f, 400.f };
 const int g_AmountPlayerStats{ static_cast<int>(StatOrder::size)};
 utils::Texture g_Stats[g_AmountPlayerStats]{};
 utils::Texture g_UpgradeCosts[g_AmountPlayerStats]{}; // Points stat doesn't have an "upgrade cost"

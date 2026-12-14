@@ -511,6 +511,93 @@ namespace utils
 		glDisable(GL_TEXTURE_2D);
 
 	}
+	void DrawRotatingTexture(const Texture& texture, const RotRectf& dstRect, const Rectf& srcRect)
+	{
+		float textLeft{};
+		float textRight{};
+		float textTop{};
+		float textBottom{};
+
+		float defaultDstWidth{};
+		float defaultDstHeight{};
+		if (not (srcRect.width > 0.0f && srcRect.height > 0.0f)) // No srcRect specified
+		{
+			// Use complete texture
+			textLeft = 0.0f;
+			textRight = 1.0f;
+			textTop = 0.0f;
+			textBottom = 1.0f;
+
+			defaultDstHeight = texture.height;
+			defaultDstWidth = texture.width;
+		}
+		else // srcRect specified
+		{
+			textLeft = srcRect.left / texture.width;
+			textRight = (srcRect.left + srcRect.width) / texture.width;
+			textTop = srcRect.top / texture.height;
+			textBottom = (srcRect.top + srcRect.height) / texture.height;
+
+			defaultDstHeight = srcRect.height;
+			defaultDstWidth = srcRect.width;
+		}
+
+		const float radiusX{ dstRect.width };
+		const float radiusY{ dstRect.height };
+
+		float angle{ dstRect.angle };
+
+		angle -= g_Pi / 4;
+		const Point2f p1
+		{
+			dstRect.center.x + radiusX * cosf(angle),
+			dstRect.center.y + radiusY * sinf(angle)
+		};
+		angle -= g_Pi / 2;
+		const Point2f p2
+		{
+			dstRect.center.x + radiusX * cosf(angle),
+			dstRect.center.y + radiusY * sinf(angle)
+		};
+		angle -= g_Pi / 2;
+		const Point2f p3
+		{
+			dstRect.center.x + radiusX * cosf(angle),
+			dstRect.center.y + radiusY * sinf(angle)
+		};
+		angle -= g_Pi / 2;
+		const Point2f p4
+		{
+			dstRect.center.x + radiusX * cosf(angle),
+			dstRect.center.y + radiusY * sinf(angle)
+		};
+		
+		// Tell opengl which texture we will use
+		glBindTexture(GL_TEXTURE_2D, texture.id);
+		glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+
+		// Draw
+		glEnable(GL_TEXTURE_2D);
+		{
+			glBegin(GL_QUADS);
+			{
+				glTexCoord2f(textLeft, textBottom);
+				glVertex2f(p2.x, p2.y);
+
+				glTexCoord2f(textLeft, textTop);
+				glVertex2f(p1.x, p1.y);
+
+				glTexCoord2f(textRight, textTop);
+				glVertex2f(p4.x, p4.y);
+
+				glTexCoord2f(textRight, textBottom);
+				glVertex2f(p3.x, p3.y);
+			}
+			glEnd();
+		}
+		glDisable(GL_TEXTURE_2D);
+
+	}
 #pragma endregion textureImplementations
 
 

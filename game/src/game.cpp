@@ -47,6 +47,8 @@ void Draw()
 	{
 		DisplayStatScreen();
 	}
+
+	DrawCursor();
 }
 
 // Handle gameplay, movement and collisions here.
@@ -202,12 +204,21 @@ void InitializeGame()
 	LoadMapTextures();
 	CreateSpawnpoints();
 	LoadUpgradeTextures();
+	//Hide Cursor
+	SDL_ShowCursor(SDL_DISABLE);
+	if (TextureFromFile("cursor.png", g_CursorTexture))
+	{
+		std::cout << "Error loading cursor texture." << "\n";
+	};
 	LoadStartScreen();
 }
 void InitializePlayer()
 {
 	g_Player.position.x = g_WindowWidth / 2;
 	g_Player.position.y = g_WindowHeight / 2;
+
+	const std::string path{ "player.png" };
+	TextureFromFile(path, g_PlayerTexture);
 }
 void CountTotalEnemiesPerWave()
 {
@@ -280,32 +291,39 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 }
 void LoadMapTextures()
 {
-	const int collThreshold{ g_WallThickness };
-	const int rowThreshold{ g_WallThickness };
+	//const int collThreshold{ g_WallThickness };
+	//const int rowThreshold{ g_WallThickness };
 
-	const int mirrorColThreshold{ g_GridCols - collThreshold };
-	const int mirrorRowThreshold{ g_GridRows - rowThreshold };
-	// how many tiles need to pass before you start drawing sand
-	
-	for (int row{}; row < g_GridRows; ++row)
+	//const int mirrorColThreshold{ g_GridCols - collThreshold };
+	//const int mirrorRowThreshold{ g_GridRows - rowThreshold };
+	//// how many tiles need to pass before you start drawing sand
+	//
+	//for (int row{}; row < g_GridRows; ++row)
+	//{
+	//	for (int col{}; col < g_GridCols; ++col)
+	//	{
+	//		const int index{ (row * g_GridCols) + col };
+
+	//		std::string filePath{ "sandy.jpg" };
+	//		if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
+	//		{
+	//			filePath = "wall.jpg";
+	//		}
+
+	//		const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
+	//		if (!loaded)
+	//		{
+	//			std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
+	//		}
+
+	//	}
+	//}
+
+	const std::string path{ "map-v1.png" };
+	const bool mapLoaded{ utils::TextureFromFile(path, g_BackgroundTexture) };
+	if (!mapLoaded)
 	{
-		for (int col{}; col < g_GridCols; ++col)
-		{
-			const int index{ (row * g_GridCols) + col };
-
-			std::string filePath{ "sandy.jpg" };
-			if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
-			{
-				filePath = "wall.jpg";
-			}
-
-			const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
-			if (!loaded)
-			{
-				std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
-			}
-
-		}
+		std::cout << "Failed to load texture: " << path << "\n";
 	}
 
 }
@@ -436,6 +454,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_ZombieData.maxHealth;
 		data.speed = g_ZombieData.speed;
 		data.worthPoints = g_ZombieData.worthPoints;
+		if (!TextureFromFile(g_ZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_ZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::speedyZombie:
@@ -448,6 +470,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.maxHealth = g_SpeedyZombieData.maxHealth;
 		data.speed = g_SpeedyZombieData.speed;
 		data.worthPoints = g_SpeedyZombieData.worthPoints;
+		if (!TextureFromFile(g_SpeedyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_SpeedyZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::heavyZombie:
 		data.enemyName = g_HeavyZombieData.name;
@@ -460,6 +486,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_HeavyZombieData.speed;
 		data.worthPoints = g_HeavyZombieData.worthPoints;
 		data.isBoss = g_HeavyZombieData.isBoss;
+		if (!TextureFromFile(g_HeavyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_HeavyZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::chunkyZombie:
@@ -473,6 +503,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_ChunkyZombieData.speed;
 		data.worthPoints = g_ChunkyZombieData.worthPoints;
 		data.isBoss = g_ChunkyZombieData.isBoss;
+		if (!TextureFromFile(g_ChunkyZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_ChunkyZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::speedyChunkyZombie:
@@ -498,6 +532,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_EnragedZombieData.speed;
 		data.worthPoints = g_EnragedZombieData.worthPoints;
 		data.isEnraged = g_EnragedZombieData.isEnraged;
+		if (!TextureFromFile(g_EnragedZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_EnragedZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::rusherZombie:
@@ -511,6 +549,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_RusherZombieData.speed;
 		data.worthPoints = g_RusherZombieData.worthPoints;
 		data.isBoss = g_RusherZombieData.isBoss;
+		if (!TextureFromFile(g_RusherZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_RusherZombieData.path << "\n";
+		}
 		break;
 
 	case EnemyTypes::tankOneZombie:
@@ -524,6 +566,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.speed = g_TankOneZombieData.speed;
 		data.worthPoints = g_TankOneZombieData.worthPoints;
 		data.isBoss = g_TankOneZombieData.isBoss;
+		if (!TextureFromFile(g_TankOneZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_TankOneZombieData.path << "\n";
+		}
 		break;
 	case EnemyTypes::tankTwoZombie:
 		data.enemyName = g_TankTwoZombieData.name;
@@ -537,6 +583,10 @@ Enemy GetEnemyData(const EnemyTypes& givenType)
 		data.worthPoints = g_TankTwoZombieData.worthPoints;
 		data.isBoss = g_TankTwoZombieData.isBoss;
 		data.isEnraged = g_TankTwoZombieData.isEnraged;
+		if (!TextureFromFile(g_TankTwoZombieData.path, data.texture))
+		{
+			std::cout << "Error loading texture: " << g_TankTwoZombieData.path << "\n";
+		}
 		break;
 	default:
 		break;
@@ -859,6 +909,11 @@ void AddBulletEntry()
 	newBullet.speed = bulletSpeed;
 	newBullet.position = g_Player.position;
 	newBullet.movementDirection = g_Player.lookDirection;
+
+	if (!TextureFromFile(g_BulletTexturePath, newBullet.texture))
+	{
+		std::cout << "Error loading texture: " << g_BulletTexturePath << "\n";
+	}
 
 	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
 	++g_BulletsOnScreen;
@@ -1775,21 +1830,29 @@ void DrawEnemies()
 		return;
 	}
 
-	const float enemyFatness{4.f};
+	const float hitboxWidth{4.f};
 	//const int enemyAmount{ g_TotalEnemiesPerWave[g_CurrentWave]};
 
 	for (int idx{}; idx < g_TotalEnemiesCurrentWave; ++idx)
 	{
 		if (g_pCurrentSpawnedEnemies[idx])
 		{
-			if (g_pCurrentLoadedEnemies[idx].health > 0.001f)
+			const Enemy& enemy{ g_pCurrentLoadedEnemies[idx] };
+			if (enemy.health > 0.001f)
 			{
-			const Color4f colorCurrentEnemy{ g_pCurrentLoadedEnemies[idx].color };
-			const Point2f positionCurrentEnemy{ g_pCurrentLoadedEnemies[idx].position };
-			const float hitboxRadiusCurrentEnemy{ g_pCurrentLoadedEnemies[idx].hitboxRadius };
+				const float angleAdjust{ g_Pi / 2 };
+				const RotRectf enemyRect
+				{
+					enemy.position,
+					enemy.hitboxRadius * 1.5f,
+					enemy.hitboxRadius * 1.5f,
+					atan2f(enemy.direction.y, enemy.direction.x) - angleAdjust
+				};
+				DrawRotatingTexture(enemy.texture, enemyRect);
 
-			SetColor(colorCurrentEnemy);
-			DrawEllipse(positionCurrentEnemy, hitboxRadiusCurrentEnemy, hitboxRadiusCurrentEnemy, enemyFatness);
+
+				//SetColor(enemy.color);
+				//DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
 
 			}
 		}
@@ -1798,24 +1861,27 @@ void DrawEnemies()
 }
 void DrawMap() {
 
-	const float tileWidth{ g_WindowWidth / g_GridCols };
-	const float tileHeight{ g_WindowHeight / g_GridRows };
+	//const float tileWidth{ g_WindowWidth / g_GridCols };
+	//const float tileHeight{ g_WindowHeight / g_GridRows };
 
-	for (int row{}; row < g_GridRows; ++row)
-	{
-		for (int col{}; col < g_GridCols; ++col)
-		{
-			Rectf destinationRect{
-				col * tileWidth,
-				row * tileHeight,
-				tileWidth,
-				tileHeight
-			};
-			const int index{ (row * g_GridCols) + col };
-			utils::DrawTexture(g_Map[index], destinationRect);
+	//for (int row{}; row < g_GridRows; ++row)
+	//{
+	//	for (int col{}; col < g_GridCols; ++col)
+	//	{
+	//		Rectf destinationRect{
+	//			col * tileWidth,
+	//			row * tileHeight,
+	//			tileWidth,
+	//			tileHeight
+	//		};
+	//		const int index{ (row * g_GridCols) + col };
+	//		utils::DrawTexture(g_Map[index], destinationRect);
 
-		}
-	}
+	//	}
+	//}
+
+	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
+
 }
 void DrawPlayer()
 {
@@ -1824,15 +1890,28 @@ void DrawPlayer()
 	{
 		return;
 	}
-	const float playerFatness{ 4.f };
 
-	SetColor(g_Player.color);
-	DrawEllipse(
+	const float textureScaler{ 2.f };
+
+	const RotRectf playerRect
+	{
 		g_Player.position,
-		g_Player.hitboxRadius,
-		g_Player.hitboxRadius,
-		playerFatness
-	);
+		g_Player.hitboxRadius * textureScaler,
+		g_Player.hitboxRadius * textureScaler,
+		atan2f(g_Player.lookDirection.y, g_Player.lookDirection.x) - g_Pi / 2
+	};
+
+	DrawRotatingTexture(g_PlayerTexture, playerRect);
+
+	//const float lineWidth{ 4.f };
+
+	//SetColor(g_Player.color);
+	//DrawEllipse(
+	//	g_Player.position,
+	//	g_Player.hitboxRadius,
+	//	g_Player.hitboxRadius,
+	//	lineWidth
+	//);
 }
 void DrawBullets()
 {
@@ -1844,18 +1923,30 @@ void DrawBullets()
 	{
 		if (g_BulletLifetimes[currentBulletIndex] > 0.001f)
 		{
-			const Point2f bulletPosition{ g_Bullets[currentBulletIndex].position };
-			const float bulletSize{ g_Bullets[currentBulletIndex].size };
+			const Bullet& bullet{ g_Bullets[currentBulletIndex] };
 
-			FillEllipse(
-				bulletPosition,
-				bulletSize,
-				bulletSize
-			);
+			const float angleAdjustment{ -g_Pi / 2 };
+			
+			const RotRectf bulletRect
+			{
+				bullet.position,
+				bullet.size * 10,
+				bullet.size * 10,
+				atan2f(bullet.movementDirection.y, bullet.movementDirection.x) + angleAdjustment
+			};
+
+			if (g_ShowHitbox)
+			{
+				DrawRotatingTexture(bullet.texture, bulletRect);
+				DrawEllipse(
+					bullet.position,
+					bullet.size,
+					bullet.size
+				);
+			}
 		}
 	}
 }
-
 void DisplayWave()
 {
 	const Point2f drawPosition{
@@ -2066,6 +2157,18 @@ void DisplayEndScreen()
 	};
 	utils::DrawTexture(g_EndScreenMessage, drawPosition);
 }
+void DrawCursor()
+{
+	const float cursorWidth{ 40.f };
+	Rectf cursorRect
+	{
+		g_MousePosition.x - cursorWidth / 2,
+		g_MousePosition.y - cursorWidth / 2,
+		cursorWidth,
+		cursorWidth
+	};
+	DrawTexture(g_CursorTexture, cursorRect);
+}
 
 //------------------------------------------ CLEANUP FUNCTIONS
 void CleanupData()
@@ -2076,6 +2179,7 @@ void CleanupData()
 
 	DeletePointsDisplay();
 	DeleteUpgradeTextures();
+	DeleteTexture(g_CursorTexture);
 
 	DeleteStartScreenTextures();
 	DeleteEndScreenTextures();
@@ -2098,14 +2202,38 @@ void CleanupEnemyData()
 
 	ResetBossEnemies();
 	ResetSpecialEnemies();
+	DeleteEnemyTexture();
 
+}
+void DeletePlayerTexture()
+{
+	utils::DeleteTexture(g_PlayerTexture);
+}
+void DeleteBulletTexture()
+{
+	for (int idx{}; idx < g_MaxBulletsOnScreen; ++idx)
+	{
+		utils::DeleteTexture(g_Bullets[idx].texture);
+	}
+}
+void DeleteEnemyTexture()
+{
+	if (g_pCurrentLoadedEnemies != nullptr)
+	{
+		for (int idx{}; idx < g_MaxEnemies; ++idx)
+		{
+			DeleteTexture(g_pCurrentLoadedEnemies[idx].texture);
+		}
+	}
 }
 void DeleteMapTextures() 
 {
-	for (int idx{}; idx < g_GridTiles; ++idx)
-	{
-		utils::DeleteTexture(g_Map[idx]);
-	}
+	//for (int idx{}; idx < g_GridTiles; ++idx)
+	//{
+	//	utils::DeleteTexture(g_Map[idx]);
+	//}
+
+	DeleteTexture(g_BackgroundTexture);
 }
 void DeleteWaveDisplay()
 {
