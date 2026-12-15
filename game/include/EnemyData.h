@@ -44,7 +44,6 @@ struct Zombie {
 	std::string name{ "Zombie" };
 	EnemyTypes identifier{ EnemyTypes::zombie };
 	Color4f color{ 0.180f, 0.800f, 0.443f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 5 };
 	float hitboxRadius{ 20.f };
 	float maxHealth{ 10.f };
@@ -56,7 +55,6 @@ struct SpeedyZombie {
 	std::string name{ "Speedy Zombie" };
 	EnemyTypes identifier{ EnemyTypes::speedyZombie };
 	Color4f color{ 0.05f, 0.12f, 0.35f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 3 };
 	float hitboxRadius{ 15.f };
 	float maxHealth{ 8.f };
@@ -69,7 +67,6 @@ struct HeavyZombie
 	std::string name{ "Heavy Zombie" };
 	EnemyTypes identifier{ EnemyTypes::heavyZombie };
 	Color4f color{ 0.35f, 0.35f, 0.35f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 6 };
 	float hitboxRadius{ 25.f };
 	float maxHealth{ 30.f };
@@ -84,7 +81,6 @@ struct ChunkyZombie
 	std::string name{ "Chunky Zombie" };
 	EnemyTypes identifier{ EnemyTypes::chunkyZombie };
 	Color4f color{ 0.502f, 0.502f, 0.f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 50 };
 	float hitboxRadius{ 27.f };
 	float maxHealth{ 200.f };
@@ -99,7 +95,6 @@ struct SpeedyChunkyZombie
 	std::string name{ "Speedy Chunky" };
 	EnemyTypes identifier{ EnemyTypes::speedyChunkyZombie };
 	Color4f color{ 0.f, 0.502f, 0.502f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 40 };
 	float hitboxRadius{ 26.f };
 	float maxHealth{ 160.f };
@@ -114,7 +109,6 @@ struct EnragedZombie
 	std::string name{ "Enraged Zombie" };
 	EnemyTypes identifier{ EnemyTypes::enragedZombie };
 	Color4f color{ 0.4f, 0.f, 0.f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 60 };
 	float hitboxRadius{ 25.f };
 	float maxHealth{ 120.f };
@@ -130,7 +124,6 @@ struct RusherZombie
 	std::string name{ "Rusher" };
 	EnemyTypes identifier{ EnemyTypes::rusherZombie };
 	Color4f color{ 0.5f, 0.5f, 0.5f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 75 };
 	float hitboxRadius{ 35.f };
 	float maxHealth{ 750.f };
@@ -145,7 +138,6 @@ struct TankOneZombie
 	std::string name{ "Tank I" };
 	EnemyTypes identifier{ EnemyTypes::tankOneZombie };
 	Color4f color{ 0.502f, 0.7f, 0.f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 100 };
 	float hitboxRadius{ 50.f };
 	float maxHealth{ 1500.f };
@@ -160,7 +152,6 @@ struct TankTwoZombie
 	std::string name{ "Tank II" };
 	EnemyTypes identifier{ EnemyTypes::tankTwoZombie };
 	Color4f color{ 0.22f, 0.f, 0.1f, 1.f };
-	Rectf spriteSize{};
 	int worthPoints{ 150 };
 	float hitboxRadius{ 45.f };
 	float maxHealth{ 2500.f };

@@ -7,7 +7,7 @@
 
 #pragma region gameInformation
 
-std::string g_WindowTitle{ "DAE12E Manniues The Fried Kebab - KebabGame" };
+std::string g_WindowTitle{ "Kebab-Zombies by LuaDevs (Ismail El Ouadi & Jose Vizoso Rocha)" };
 float g_WindowWidth{ 800.f };
 float g_WindowHeight{ 800.f };
 
@@ -50,6 +50,8 @@ void CountTotalEnemiesPerWave();
 void CreateSpawnpoints();
 bool VerifySpawnpointIndex(int index, Point2f& position);
 void LoadMapTextures();
+void LoadCursorTexture();
+void LoadAudio();
 
 
 
@@ -131,6 +133,9 @@ void LoadFirerateStatTexture();
 void LoadStartScreen();
 void LoadEndScreen(bool playerWon);
 
+void LoadGameStatistics();
+void GetGameStat(TypeGameStatistics& givenType, int& value, std::string& beginMessage);
+
 // DRAW FUNCTIONS
 void DrawMap();
 void DrawEnemies();
@@ -162,6 +167,7 @@ void ResetBossEnemies();
 void ResetSpecialEnemies();
 void DeleteStartScreenTextures();
 void DeleteEndScreenTextures();
+void CleanupAudio();
 
 // COLLISION
 void Collisions();

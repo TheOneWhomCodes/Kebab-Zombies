@@ -1,5 +1,6 @@
 #include "game.h"
 #include <iostream>
+#include "filesystem"
 
 
 using namespace utils;
@@ -29,7 +30,6 @@ void Draw()
 		DisplayEndScreen();
 		return;
 	}
-
 
 	DrawEnemies();
 	DrawPlayer();
@@ -73,6 +73,8 @@ void Update(float elapsedSec)
 	UpdateBullets(elapsedSec);
 
 	IsWaveCleared();
+
+	g_GameStats.timeTaken += elapsedSec;
 }
 
 // Delete textures and free other resources here.
@@ -143,7 +145,6 @@ void OnMouseDownEvent(const SDL_MouseButtonEvent& e)
 	{
 		g_HoldingLeftMouse = true;
 		AddBulletEntry();
-		
 	}
 }
 
@@ -204,13 +205,9 @@ void InitializeGame()
 	LoadMapTextures();
 	CreateSpawnpoints();
 	LoadUpgradeTextures();
-	//Hide Cursor
-	SDL_ShowCursor(SDL_DISABLE);
-	if (TextureFromFile("cursor.png", g_CursorTexture))
-	{
-		std::cout << "Error loading cursor texture." << "\n";
-	};
 	LoadStartScreen();
+	LoadCursorTexture();
+	LoadAudio();
 }
 void InitializePlayer()
 {
@@ -291,34 +288,6 @@ bool VerifySpawnpointIndex(int index, Point2f& position)
 }
 void LoadMapTextures()
 {
-	//const int collThreshold{ g_WallThickness };
-	//const int rowThreshold{ g_WallThickness };
-
-	//const int mirrorColThreshold{ g_GridCols - collThreshold };
-	//const int mirrorRowThreshold{ g_GridRows - rowThreshold };
-	//// how many tiles need to pass before you start drawing sand
-	//
-	//for (int row{}; row < g_GridRows; ++row)
-	//{
-	//	for (int col{}; col < g_GridCols; ++col)
-	//	{
-	//		const int index{ (row * g_GridCols) + col };
-
-	//		std::string filePath{ "sandy.jpg" };
-	//		if ((col < collThreshold || col >= mirrorColThreshold) || (row < rowThreshold || row >= mirrorRowThreshold))
-	//		{
-	//			filePath = "wall.jpg";
-	//		}
-
-	//		const bool loaded{ utils::TextureFromFile(filePath, g_Map[index]) };
-	//		if (!loaded)
-	//		{
-	//			std::cout << "Loading failed! texture: " << filePath << " for cell; " << index << "\n";
-	//		}
-
-	//	}
-	//}
-
 	const std::string path{ "map-v1.png" };
 	const bool mapLoaded{ utils::TextureFromFile(path, g_BackgroundTexture) };
 	if (!mapLoaded)
@@ -326,6 +295,34 @@ void LoadMapTextures()
 		std::cout << "Failed to load texture: " << path << "\n";
 	}
 
+}
+void LoadCursorTexture()
+{
+	//Hide Cursor
+	SDL_ShowCursor(SDL_DISABLE);
+	if (!TextureFromFile("cursor.png", g_CursorTexture))
+	{
+		std::cout << "Error loading cursor texture." << "\n";
+	};
+}
+
+void LoadAudio()
+{
+	Mix_OpenAudio(
+		44100,
+		MIX_DEFAULT_FORMAT,
+		1,
+		1024
+	);
+	Mix_AllocateChannels(32);
+
+	g_pMainTheme = Mix_LoadMUS("resources/assets/sounds/main-theme.mp3");
+	g_pVictoryTheme = Mix_LoadMUS("resources/assets/sounds/victory-theme.mp3");
+	Mix_PlayMusic(g_pMainTheme, -1);
+	Mix_VolumeMusic(16);
+
+	g_pLaserSFX = Mix_LoadWAV("resources/assets/sounds/laser.wav");
+	g_pZombieGroanSFX = Mix_LoadWAV("resources/assets/sounds/zombie-groan.wav");
 }
 
 
@@ -354,7 +351,7 @@ void IsWaveCleared()
 	{
 		const std::string waveMessage{ "The next wave is approaching.." };
 
-		std::cout << "Starting next wave; " << nextWave << " leaving behind wave: " << g_CurrentWave << "\n";
+		//std::cout << "Starting next wave; " << nextWave << " leaving behind wave: " << g_CurrentWave << "\n";
 		g_CurrentWave = nextWave;
 		g_WaveEnded = true;
 		LoadWaveDisplay(waveMessage);
@@ -376,12 +373,14 @@ void LoadWaveDisplay(const std::string& waveText)
 
 	const std::string fontPath{ "wave.ttf" };
 	const float fontSize{ 32.f };
-	const Color4f fontColor{ 1.f, 1.f, 1.f, 1.f };
+	const Color4f fontColor{ 23 / 255.f, 42 / 255.f, 65 / 255.f, 1.f };
 
 	utils::TextureFromString(waveText, fontPath, fontSize, fontColor, g_WaveDisplay);
 }
 void LoadWave()
 {
+	++g_GameStats.waveEnded; // Keep track for end screen
+
 	//--------------------- LOAD CURRENT WAVE IN DISPLAY
 	const std::string waveMessage{ "Wave: " + std::to_string(g_CurrentWave + 1) };
 	LoadWaveDisplay(waveMessage);
@@ -809,11 +808,14 @@ void DamagePlayer(float damage)
 		const float newHealth{ g_Player.health - nerfedDamage };
 		if (newHealth <= 0)
 		{
+			g_GameStats.damageTaken += g_Player.health;
 			g_Player.health = 0.f;
 			g_GameState = GameStates::gameEnded;
 			LoadEndScreen(false);
 			return;
 		}
+
+		g_GameStats.damageTaken += nerfedDamage;
 
 		g_Player.health = newHealth;
 		g_IsPlayerInvincible = true;
@@ -898,6 +900,8 @@ void AddBulletEntry()
 		return;
 	}
 
+	++g_GameStats.bulletsShot; //keep track for the end screen
+
 	g_IsAllowedToShoot = false;
 	const float bulletSpeed{ 1000.f }; //why not based off the player? cause it might overshoot the target if speed becomes too great
 	if (g_BulletsOnScreen >= g_MaxBulletsOnScreen)
@@ -919,13 +923,16 @@ void AddBulletEntry()
 		std::cout << "Error loading texture: " << g_BulletTexturePath << "\n";
 	}
 
+	Mix_PlayChannel(-1, g_pLaserSFX, 0);
+	Mix_VolumeChunk(g_pLaserSFX, 16);
+
 	g_BulletLifetimes[g_BulletsOnScreen] = g_BulletLifetime;
 	++g_BulletsOnScreen;
 }
 void ResizeBulletArray()
 {
 
-	std::cout << "Resizing our bullet array! amount Bullets: " << g_BulletsOnScreen << "\n";
+	//std::cout << "Resizing our bullet array! amount Bullets: " << g_BulletsOnScreen << "\n";
 	Bullet helperBulletArray[g_MaxBulletsOnScreen]{};
 	float helperLifetimeArray[g_MaxBulletsOnScreen]{};
 
@@ -961,7 +968,7 @@ void ResizeBulletArray()
 	}
 	g_BulletsOnScreen = counter;
 
-	std::cout << "New amount Bullets: " << g_BulletsOnScreen << "\n";
+	//std::cout << "New amount Bullets: " << g_BulletsOnScreen << "\n";
 }
 void RemoveBulletEntries()
 {
@@ -1429,7 +1436,7 @@ void ToggleEnragedZombie(Enemy& givenEnemy)
 //------------------------------------------ UI FUNCTIONS
 void ToggleStatScreen()
 {
-	if (g_GameState == GameStates::inStart)
+	if (g_GameState == GameStates::inStart || g_GameState == GameStates::gameEnded)
 	{
 		return;
 	}
@@ -1583,7 +1590,7 @@ void LoadRegenerationStatTexture()
 }
 void LoadThornsStatTexture()
 {
-	const Color4f thornsColor{ 0.f, 0.6f, 0.2f, 1.f };
+	const Color4f thornsColor{ 0.4f, 0.6f, 0.2f, 1.f };
 
 	const int currentLevel{ g_Levels.thorns };
 	const int maxLevel{ g_MaxLevels.thorns };
@@ -1822,9 +1829,52 @@ void LoadEndScreen(bool playerWon)
 
 	// Add logistic stats after like Kills: , Bullets Shot: Damage Taken:
 	// Would be cool
+	Mix_PlayMusic(g_pVictoryTheme, -1);
+	Mix_VolumeMusic(25);
+
+	LoadGameStatistics();
 
 
 }
+void LoadGameStatistics()
+{
+	const Color4f statColor{ 0.f, 0.f, 0.f, 1.f };
+	for (int i{}; i < g_AmountGameStats; ++i)
+	{
+		TypeGameStatistics statType{ static_cast<TypeGameStatistics>(i) };
+		int statValue{};
+		std::string message{};
+		message.reserve(100);
+
+		GetGameStat(statType, statValue, message);
+		message += std::to_string(statValue);
+
+		utils::TextureFromString(message, g_StatsFont, g_FontSize, statColor, g_GameStatisticTextures[i]);
+	}
+}
+void GetGameStat(TypeGameStatistics& givenType, int& value, std::string& beginMessage)
+{
+	switch (givenType)
+	{
+	case TypeGameStatistics::damageTaken:
+		value = static_cast<int>(g_GameStats.damageTaken);
+		beginMessage = "Damage Taken: ";
+		break;
+	case TypeGameStatistics::timeTaken:
+		value = static_cast<int>(g_GameStats.timeTaken);
+		beginMessage = "Time Taken (in seconds): ";
+		break;
+	case TypeGameStatistics::waveEnded:
+		value = g_GameStats.waveEnded;
+		beginMessage = "Ended at wave: ";
+		break;
+	case TypeGameStatistics::bulletsShot:
+		value = g_GameStats.bulletsShot;
+		beginMessage = "Amount of bullets shot: ";
+		break;
+	}
+}
+
 
 //------------------------------------------ DRAW
 void DrawEnemies()
@@ -1854,7 +1904,7 @@ void DrawEnemies()
 				};
 				DrawRotatingTexture(enemy.texture, enemyRect);
 
-
+				 
 				//SetColor(enemy.color);
 				//DrawEllipse(enemy.position, enemy.hitboxRadius, enemy.hitboxRadius, hitboxWidth);
 
@@ -1865,26 +1915,16 @@ void DrawEnemies()
 }
 void DrawMap() {
 
-	//const float tileWidth{ g_WindowWidth / g_GridCols };
-	//const float tileHeight{ g_WindowHeight / g_GridRows };
 
-	//for (int row{}; row < g_GridRows; ++row)
-	//{
-	//	for (int col{}; col < g_GridCols; ++col)
-	//	{
-	//		Rectf destinationRect{
-	//			col * tileWidth,
-	//			row * tileHeight,
-	//			tileWidth,
-	//			tileHeight
-	//		};
-	//		const int index{ (row * g_GridCols) + col };
-	//		utils::DrawTexture(g_Map[index], destinationRect);
+	const Rectf destinationRect
+	{
+		0.f,
+		0.f,
+		g_WindowWidth,
+		g_WindowHeight
+	};
 
-	//	}
-	//}
-
-	DrawTexture(g_BackgroundTexture, Point2f{ 0.f, 0.f });
+	DrawTexture(g_BackgroundTexture, destinationRect);
 
 }
 void DrawPlayer()
@@ -1939,15 +1979,16 @@ void DrawBullets()
 				atan2f(bullet.movementDirection.y, bullet.movementDirection.x) + angleAdjustment
 			};
 
-			if (g_ShowHitbox)
-			{
-				DrawRotatingTexture(bullet.texture, bulletRect);
-				DrawEllipse(
-					bullet.position,
-					bullet.size,
-					bullet.size
-				);
-			}
+			DrawRotatingTexture(bullet.texture, bulletRect);
+
+			//if (g_ShowHitbox)
+			//{
+			//	DrawEllipse(
+			//		bullet.position,
+			//		bullet.size,
+			//		bullet.size
+			//	);
+			//}
 		}
 	}
 }
@@ -2157,9 +2198,28 @@ void DisplayEndScreen()
 {
 	const Point2f drawPosition{
 		(g_WindowWidth - g_EndScreenMessage.width) / 2,
-		(g_WindowHeight - g_EndScreenMessage.height) / 2
+		(g_WindowHeight - g_EndScreenMessage.height) * 0.1f
 	};
 	utils::DrawTexture(g_EndScreenMessage, drawPosition);
+
+	const Point2f baseDrawPosition{
+			0.f,
+			g_WindowHeight * 0.3f
+	};
+
+	const float uiPadding{ 5.f };
+
+	for (int statIdx{}; statIdx < g_AmountGameStats; ++statIdx)
+	{
+		Point2f statDrawPosition{
+			baseDrawPosition.x,
+			baseDrawPosition.y + (g_GameStatisticTextures[statIdx].height + uiPadding) * statIdx
+		};
+		
+		utils::DrawTexture(g_GameStatisticTextures[statIdx], statDrawPosition);
+	}
+
+
 }
 void DrawCursor()
 {
@@ -2174,6 +2234,7 @@ void DrawCursor()
 	DrawTexture(g_CursorTexture, cursorRect);
 }
 
+
 //------------------------------------------ CLEANUP FUNCTIONS
 void CleanupData()
 {
@@ -2187,6 +2248,8 @@ void CleanupData()
 
 	DeleteStartScreenTextures();
 	DeleteEndScreenTextures();
+
+	CleanupAudio();
 }
 void CleanupEnemyData()
 {
@@ -2232,11 +2295,6 @@ void DeleteEnemyTexture()
 }
 void DeleteMapTextures() 
 {
-	//for (int idx{}; idx < g_GridTiles; ++idx)
-	//{
-	//	utils::DeleteTexture(g_Map[idx]);
-	//}
-
 	DeleteTexture(g_BackgroundTexture);
 }
 void DeleteWaveDisplay()
@@ -2280,6 +2338,21 @@ void DeleteStartScreenTextures()
 void DeleteEndScreenTextures()
 {
 	utils::DeleteTexture(g_EndScreenMessage);
+}
+
+void CleanupAudio()
+{
+	Mix_FreeMusic(g_pMainTheme);
+	g_pMainTheme = nullptr;
+
+	Mix_FreeChunk(g_pLaserSFX);
+	g_pLaserSFX = nullptr;
+
+	Mix_FreeChunk(g_pZombieGroanSFX);
+	g_pZombieGroanSFX = nullptr;
+
+	Mix_CloseAudio();
+
 }
 
 //------------------------------------------ COLLISION
